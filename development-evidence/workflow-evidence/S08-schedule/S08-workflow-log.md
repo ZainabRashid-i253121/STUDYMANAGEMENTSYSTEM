@@ -203,4 +203,5 @@ No test failed during this review correction cycle. The earlier Step 6 failures 
 - **Overall human decision:** REVISE, as supplied by Person 3. The requested corrections are implemented and the focused/expanded affected tests pass; a second human review is still required.
 - **Component decisions:** The workflow, preservation, missed-session, overlap, and Reminder components remain accepted by the reviewer. The equal-priority coverage and documentation corrections were requested and completed. Architecture §6.5 raw-connection concern was revised by moving transaction ownership behind Data Access; Schedule no longer imports or receives a database connection.
 - **Browser:** Visual browser walkthrough remains unverified and is accepted as a documented limitation. Flask test-client route coverage is not represented as a visible-browser walkthrough.
-- **Integration:** Commit `bfb1787` remains pushed to `person3-s08-implementation`; S08 is not integrated into `main`.
+- **Integration:** Commits `bfb1787` (`Verify S08 implementation`) and `6af3a68` (`SO8 First Human Validation`) are pushed to `person3-s08-implementation`; S08 is not integrated into `main`.
+- **Second human-review decision:** Pending from Person 3. This review preparation does not record an Accept, Revise, or Reject decision.
