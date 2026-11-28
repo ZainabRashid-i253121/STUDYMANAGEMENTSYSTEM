@@ -4,7 +4,7 @@
 
 - **Slice:** S08 — Flexible Study Schedule adjustments.
 - **Responsible member:** Person 3.
-- **Stage 4 status:** Steps 1–3 complete. Step 4 (execution mode) has not been selected. No S08 code was changed and no tests were run.
+- **Stage 4 status:** Steps 1–5 completed. AFK was selected; the user approved the four adjustment policies and S08 implementation is recorded below. Step 6 checks have not been run; human review and integration remain pending.
 - **Requirements:** PRD FR-07 / AC-FR-07.1–07.2; FR-09 / AC-FR-09.1–09.2. Related reminder outcome: FR-14 / AC-FR-14.4.
 - **Priority:** `plan.md` v0.5 lists S08 immediately after accepted S07.
 - **Dependencies:** The plan lists S01, S04, S05, and S07. Git history and tracked implementation evidence confirm all are on `main`:
@@ -19,7 +19,7 @@
 
 - `PRD.md`: FR-07, FR-09, FR-14/AC-FR-14.4, FR-16, Flow 6 and Flow 6A, EC-06–EC-09, EC-13, and OQ-19–OQ-25.
 - `architecture.md`: §§5–8 and §13 for Schedule/Reminder responsibilities, module boundaries, service/event interactions, data ownership, and scheduling open decisions.
-- `ADRS/ADR-005-module-communication.md` and `ADRS/ADR-006-module-responsibilities.md`. Both files currently state **Proposed**. The plan history describes ADR-006 as accepted, so its recorded status conflicts with the ADR file; no proposed ADR text is treated as a new approved S08 business rule here.
+- At the original Step 2 review, `ADRS/ADR-005-module-communication.md` and `ADRS/ADR-006-module-responsibilities.md` both stated **Proposed**. The follow-up below reconciles ADR-006 to its recorded project-team approval; ADR-005 remains **Proposed**. No proposed ADR text is treated as a new approved S08 business rule.
 - `AGENTS.md`: no repository `AGENTS.md` was found.
 - `plan.md` v0.5: S07 rules/status, S08 scope and acceptance criteria, dependency table, and implementation order.
 - Existing evidence: S04, S05, S07, and S09 workflow records; `study_management_scaffold/docs/slices/S04.md`, `S07.md`, and `study_management_scaffold/docs/IMPLEMENTATION_LOG.md`.
@@ -28,7 +28,7 @@
 
 ## Step 3 — Refined S08 acceptance criteria and proposed checks
 
-The following criteria clarify the existing plan and PRD outcomes. They do not choose the unresolved adjustment rules. Where an expected result depends on a missing decision, the test remains conditional and must not be implemented as an assumed rule.
+These were the initial Step 3 criteria, before the team approved the adjustment policies below. Final implementation criteria and corresponding tests are recorded after the approval record.
 
 | Refined criterion | Requirement basis | Proposed verification |
 |---|---|---|
@@ -46,14 +46,92 @@ The following criteria clarify the existing plan and PRD outcomes. They do not c
 - **BVA candidates, pending decisions:** test a session ending exactly at an availability-slot/deadline boundary versus one minute beyond it, if the team confirms those S07 creation limits also apply to S08 adjustment. For overlap behavior, compare touching intervals with a one-minute overlap only after EC-08/OQ-20 is decided. These cases currently have no approved S08 expected result.
 - **Regression/interface:** verify existing deadline-change event processing, priority service calls, availability ownership, and Reminder's existing consumers remain functional when the agreed S08 adjustment/event contract is added. Existing tests were inspected only; no tests were run.
 
-## Decisions that remain unresolved
+## Step 3 open questions at that point in the workflow
 
-1. **Automatic versus user-approved rescheduling:** PRD EC-13/OQ-21 and FR-07's related edge case leave this open. Architecture §5 says sessions must not be moved automatically before relevant scheduling decisions are approved; it does not select the final approval model.
-2. **Preserved session details:** PRD OQ-22 asks which details remain unchanged during adjustment; no approved answer was found.
-3. **FR-07 versus FR-09:** PRD OQ-24/OQ-25 leave their distinction and possible consolidation open.
-4. **Missed sessions:** PRD EC-09/OQ-23 leave whether/how missed sessions change the schedule open.
-5. **Availability and overlap edge handling:** PRD EC-07/OQ-19 and EC-08/OQ-20 remain open.
-6. **Reminder event contract:** The project implementation log states that S08 session-rescheduling reminder updates are deferred until an event name/payload is supplied. FR-14.4 establishes the reminder outcome, but not that contract.
-7. **ADR status mismatch:** ADR-006 is marked Proposed in its file while `plan.md` records it as accepted. Clarify the authoritative status before relying on that ADR as an approved decision.
+1. Automatic/user-approved behavior and preserved session fields were open under EC-13/OQ-21/OQ-22; the user later approved proposals with explicit confirmation and preservation of owner, task, notes, and status.
+2. Missed-session handling was open under EC-09/OQ-23; the user later approved leaving missed sessions unchanged unless explicitly included in the user's adjustment request.
+3. Availability and overlap handling were open under EC-07/OQ-19 and EC-08/OQ-20; the user later approved requiring saved availability and surfacing overlaps without resolving them.
+4. FR-07/FR-09 consolidation remains an open PRD question (OQ-24/OQ-25). S08 uses the operational traceability mapping below without changing or consolidating the requirements.
+5. The rescheduling event contract was absent from the earlier implementation context; the S08 contract below supplies it.
+6. ADR-006's status mismatch was reconciled below from existing project approval evidence.
 
-The S07-approved scheduling rules govern S07 schedule creation; `plan.md` explicitly says they do not define S08 adjustment behavior. No unresolved item above was decided in Steps 1–3. Step 4 onward remains pending; no mode was selected, no implementation was performed, and no tests were run.
+At the initial Steps 1–3 review, S07 creation rules were kept separate from S08 adjustment behavior and no open policy was inferred. The later Step 4/5 follow-up records the user's S08 decisions and the specific use of existing priority/deadline ordering for adjustment proposals.
+
+## Stage 4 Step 4 and Step 5 gate review — 2026-11-28
+
+### Step 4 — execution mode
+
+- **Selected mode:** AFK/delegated implementation.
+- **Reason:** Person 3 previously selected AFK for the assigned vertical slices; S08's approved scope and architecture are deterministic enough for delegated work once the user resolves the remaining behavior choices. No implementation was started while those choices remain open.
+
+### Step 5 — pre-implementation issue review
+
+- **ADR-006 status:** The approval evidence is explicit in `plan-history/plan-v03.md`, `study_management_scaffold/docs/slices/S04.md`, and the S04 workflow review: ADR-006 ownership was accepted by the project team. The ADR header and architecture §14 table still said Proposed. Corrected those status labels to Accepted and added the evidence trace; no ADR decision content was changed and no new approval was claimed.
+- **FR-07 / FR-09 traceability:** For S08, FR-07 is the availability-update trigger (`AC-FR-07.1`); FR-09 covers schedule adjustment for relevant deadline, priority, or availability changes (`AC-FR-09.1`). FR-07.2 additionally requires relevant deadline and priority changes to be considered during availability-triggered adjustment. S08 retains both requirement IDs and tests them separately by trigger; no PRD text was changed or requirement added. The PRD's broader question about consolidation is not treated as authority to merge or rewrite its requirements.
+- **Availability rules:** Reuse the existing user-owned, weekly saved availability and Schedule service. The accepted S07 behavior merges overlapping availability periods so time is not counted twice and uses only saved available periods for schedule creation. This does not decide how existing sessions move when an availability period changes; that remains gated below. Missing/outdated availability remains EC-07/OQ-19.
+- **Deadline rules:** Task Management owns deadlines and `update_task_deadline` publishes `task.deadline_changed`; use the Task Management owner interface and current deadline value. S04's approved timestamp handling requires offset-aware imported timestamps and preserves legacy date-only values. It does not specify how existing Scheduled Study Sessions move after a deadline change.
+- **Priority rules:** Use the existing Priority interface, not a duplicate calculation. Accepted S05 thresholds remain High (overdue or due within 3 days), Medium (4–7 days), Low (more than 7 days); missing deadlines receive the lowest priority, equal deadlines have equal priority, completed tasks are excluded, and unclear cases are Undetermined. In response to the user's Step 5 instruction to apply established rules where relevant, proposals order eligible linked sessions by current priority then nearest deadline to satisfy FR-07.2/FR-09; each existing session retains its own duration and is not split. S05 AC-07's insufficient-study-time review flag remains deferred to Schedule; no new S08 criterion is added for it.
+- **Session overlap and missed sessions (at the initial review):** S07 merges overlapping *availability periods*, not overlapping Scheduled Study Sessions. EC-08/OQ-20 and EC-09/OQ-23 were still open then; the later user approval and implemented handling are recorded below.
+- **Reminder event contract (at the original Step 5 review):** Added `study_management_scaffold/docs/contracts/S08-session-rescheduled-event.md`. At that time it defined the interface only; producer/consumer implementation is recorded below. The contract uses the Events envelope with `user_id` and payload `{session_id, new_event_at}`; `new_event_at` is an explicit-offset ISO 8601 session-start instant. Reminder uses the stored `offset_seconds` and existing passed-reminder behavior.
+- **Plan/history:** Updated `plan.md` to v0.6 and preserved v0.5 as `plan-history/plan-v05.md`; created matching v0.6 snapshot `plan-history/plan-v06.md`. Updated the plan-history index. The S08 requirement mapping, AFK selection, event contract, and implementation pause are recorded there.
+
+### Original recommendations before user approval
+
+The following items were pending at the first Step 5 review. The user approved the recommended policies on 2026-11-28; the original recommendations are retained here as process history.
+
+1. **Automatic or user-approved adjustment (PRD OQ-21 / EC-13).** Recommended: show the proposed adjustment and require user confirmation before moving any existing session. This preserves user control and follows architecture §5's rule against automatic movement before the scheduling policy is approved. Alternative: automatically apply adjustments once the team approves a fixed policy, reducing user steps but making more decisions on the user's behalf.
+2. **Session details and insufficient availability (PRD OQ-22 / EC-06).** Recommended: preserve owner, task association, notes, and status; only date/time may change. If the updated availability/deadline cannot fit all affected work, do not silently drop or reassign sessions; show the proposed feasible changes for the user to resolve. Alternative: apply the agreed priority/deadline order automatically and leave work that does not fit unscheduled, but this requires explicit approval for existing sessions.
+3. **Missed sessions (PRD OQ-23 / EC-09).** Recommended: leave the missed session unchanged until the user explicitly requests an adjustment. Alternative: include missed sessions in the next user-approved adjustment; automatic recovery would require a separately approved policy.
+4. **Availability and scheduled-session overlaps (PRD OQ-19/OQ-20; EC-07/EC-08).** Recommended: do not move sessions when availability is missing/outdated, and do not silently resolve pre-existing session overlaps; surface the conflict for user review. Alternative: require current availability and reject adjustment when an overlap is found. The PRD has no approved handling rule for either case.
+
+**Historical pause point:** Implementation was paused here until the user supplied decisions. The pause was cleared by the approval recorded below.
+
+## User policy approval and Step 5 implementation — 2026-11-28
+
+### Approved policies
+
+The user approved all four recommendations:
+
+1. Show a proposal and require explicit user confirmation before applying schedule changes.
+2. Preserve owner, task association, notes, and status; update only date/time. Leave sessions that cannot fit unchanged for the user to resolve.
+3. Leave missed sessions unchanged by default. The user may explicitly request their inclusion in a proposal.
+4. Require saved weekly availability before proposing moves. Detect existing Scheduled Study Session overlaps, leave the overlapping sessions unchanged, and show the conflict for user review.
+
+“Current availability” uses the saved weekly availability owned by Schedule. The existing availability model has no recency field, so no expiration threshold or stale-date heuristic was introduced.
+
+### Final implementation criteria and tests prepared for Step 6
+
+| Criterion | Requirement link | Verification included in the S08 test file (not run) |
+|---|---|---|
+| An availability update creates a proposal; deadline changes create a proposal through the existing event, and users can request a fresh proposal using current task priority/deadline values. | FR-07 AC-FR-07.1/.2; FR-09 AC-FR-09.1/.2 | Proposal tests exercise saved availability and priority/deadline ordering; event proposal path is included in the implementation. |
+| No session changes before explicit confirmation; rejected or stale proposals do not move sessions. | FR-07; FR-09; approved OQ-21 policy | Proposal non-mutation, stale snapshot, and dismissal cases. |
+| Confirmed changes alter only date/time and preserve owner, task, notes, and status. Placement respects saved availability, task deadline, and priority/deadline ordering; a session that cannot fit remains unchanged. | FR-07 AC-FR-07.2; FR-09 AC-FR-09.1/.2; approved OQ-22 policy | Confirmation/field-preservation, priority/deadline, and insufficient-fit cases. |
+| Missed sessions stay unchanged by default; explicit user inclusion can propose a move if still placeable. | EC-09/OQ-23; approved policy | Default exclusion and explicit-inclusion cases. |
+| Existing overlapping sessions are surfaced and not moved automatically. | EC-08/OQ-20; approved policy | Overlap case checks both sessions remain unchanged and are identified. |
+| A confirmed reschedule emits the contracted event atomically; Reminder updates pending reminders using stored offsets and existing passed-reminder behavior. | FR-14 AC-FR-14.4/.7; architecture §§5–7; S08 event contract | Integration case checks event payload and Reminder update. |
+| Without saved availability, no move is proposed. | EC-07/OQ-19; approved policy | Missing-availability case. No availability expiration rule is inferred because the data model has no recency field. |
+
+### Implementation
+
+- Schedule builds and persists a proposal without changing sessions. It uses existing task and priority interfaces, available intervals, task deadline dates, and session durations. Eligible sessions are considered by current priority, then nearest deadline, then existing session chronology; each session must fit contiguously before its task deadline and keeps its original duration.
+- Availability creation/update creates a review proposal when scheduled sessions exist. The Schedule page also has an explicit “Review schedule adjustments” action for deadline/priority changes and manual refresh. Schedule consumes `task.deadline_changed` by creating a proposal; it never applies that proposal automatically.
+- The Schedule page presents each move and unchanged reason. A separate CSRF-protected confirmation applies the proposal; the user can dismiss it to keep existing sessions.
+- Confirmation checks that saved availability, task priority/deadline state, and the session snapshot still match the proposal. Stale proposals are not applied.
+- Data Access owns new SQL for adjustment records, guarded session date/time updates, and pending session-reminder changes. Schedule owns proposal/allocation logic and uses the existing `Events` interface to publish `scheduled_session.rescheduled` in the same transaction as each session update.
+- Reminder consumes the contracted event, recalculates pending reminder times from each stored `offset_seconds`, and follows existing passed-reminder skip/notice behavior. The event uses the browser's explicit UTC offset because the session model stores local date/time.
+- Missed sessions are excluded from proposals unless the user checks the explicit include-missed option. Existing overlapping sessions are surfaced and left unchanged. Non-fitting sessions remain unchanged.
+
+### Implementation iterations and evidence
+
+- Added S08 proposal persistence and apply/reject service operations in Schedule/Data Access; no changes to S07 schedule creation or S10 behavior.
+- Added CSRF-protected Schedule routes and review/confirmation UI. Availability changes produce a proposal; the user action is still required to apply it.
+- Added the producer event and Reminder consumer following `docs/contracts/S08-session-rescheduled-event.md`. SQL remains in Data Access for the new operations.
+- Added 12 focused S08 test cases for confirmation and preserved fields, Reminder updates, missed-session default/explicit inclusion, overlap review, missing availability, insufficient fit, exact-slot and deadline cutoffs, priority/deadline ordering, stale proposals, and rejected proposals. These tests have not been run.
+- Updated the contract, scaffold README, implementation log, and plan/history to reflect the approved policies and implementation status.
+
+### Verification and workflow status
+
+- **Tests/checks:** Not run, as instructed. Step 6 has not started; no passing result is claimed.
+- **Human decision:** Pending. No Accept/Revise/Reject decision has been made.
+- **Integration:** Pending human review and the later integration step; no commit or push was performed.
+- **Relevant plan:** v0.7, with preserved snapshot at `plan-history/plan-v07.md`.

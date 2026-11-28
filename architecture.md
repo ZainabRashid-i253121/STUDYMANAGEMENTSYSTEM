@@ -240,4 +240,4 @@ flowchart TB
 | ADR-003-authentication-boundary.md | Centralized Authentication and Authorization; Registered User role | Proposed |
 | ADR-004-external-integration.md | External Integration, staging, validation, and task acceptance | Proposed |
 | ADR-005-module-communication.md | Service interfaces, events, retries, and eventual consistency | Proposed |
-| ADR-006-module-responsibilities.md | Module ownership, Domain Rules, and Reminder boundary | Proposed |
+| ADR-006-module-responsibilities.md | Module ownership, Domain Rules, and Reminder boundary | Accepted |

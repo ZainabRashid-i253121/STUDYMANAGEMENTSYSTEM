@@ -1,6 +1,8 @@
 # ADR-006: Module Responsibilities, Domain Rules, and Data Ownership
 
-**Status:** Proposed
+**Status:** Accepted
+
+**Approval evidence:** Project-team acceptance of ADR-006 is recorded in `plan-history/plan-v03.md` and the S04 workflow/slice records. This corrects the stale status label; it does not introduce a new ownership decision.
 
 ## Context
 
