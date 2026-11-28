@@ -4,7 +4,7 @@
 
 - **Slice:** S08 — Flexible Study Schedule adjustments.
 - **Responsible member:** Person 3.
-- **Stage 4 status:** Steps 1–5 completed. AFK was selected; the user approved the four adjustment policies and S08 implementation is recorded below. Step 6 checks have not been run; human review and integration remain pending.
+- **Stage 4 status:** Steps 1–6 completed. AFK was selected; the user approved the four adjustment policies; implementation and Step 6 verification are recorded below. Human review and integration remain pending.
 - **Requirements:** PRD FR-07 / AC-FR-07.1–07.2; FR-09 / AC-FR-09.1–09.2. Related reminder outcome: FR-14 / AC-FR-14.4.
 - **Priority:** `plan.md` v0.5 lists S08 immediately after accepted S07.
 - **Dependencies:** The plan lists S01, S04, S05, and S07. Git history and tracked implementation evidence confirm all are on `main`:
@@ -131,7 +131,38 @@ The user approved all four recommendations:
 
 ### Verification and workflow status
 
-- **Tests/checks:** Not run, as instructed. Step 6 has not started; no passing result is claimed.
+- **Tests/checks:** The actual Step 6 commands, initial failures, corrections, and final results are recorded in the dated verification section below.
 - **Human decision:** Pending. No Accept/Revise/Reject decision has been made.
 - **Integration:** Pending human review and the later integration step; no commit or push was performed.
 - **Relevant plan:** v0.7, with preserved snapshot at `plan-history/plan-v07.md`.
+
+## Stage 4 Step 6 — Testing and verification — 2026-11-28
+
+### Required-test comparison
+
+The D4 testing and quality-gate instructions require slice-level checks of acceptance criteria, functional and negative behavior, meaningful EP/BVA cases, plus regression coverage of previously working functionality. This Step 6 run used the existing focused S08 test file and targeted neighboring module/slice regressions. This is slice-level verification; it is not the separate Stage 5 system-wide validation. No browser walkthrough was performed as part of these commands.
+
+### Commands and actual results
+
+Commands were run from `study_management_scaffold` using the project-local `.venv` Python 3.14.10. The runner needed elevated execution because the virtual environment's base Python executable was denied in the normal sandbox; no package or dependency changes were made.
+
+1. Initial environment-path attempt: `& '..\.venv\Scripts\python.exe' ...` — failed because that executable path does not exist; pytest did not start.
+2. Correct local-venv attempt without elevation: `& '.venv\Scripts\python.exe' --version; & '.venv\Scripts\python.exe' -m pytest -q tests/test_s08_schedule_adjustments.py` — blocked before pytest because the venv's base Python executable returned `Access is denied`.
+3. Correct local-venv focused run with elevation: `& '.venv\Scripts\python.exe' --version; & '.venv\Scripts\python.exe' -m pytest -q tests/test_s08_schedule_adjustments.py` — Python 3.14.10; **10 passed, 2 failed in 4.30s**.
+   - The non-fit test asserted text not used by the implementation; updated its assertion to the actual user-visible explanation (`fits before the task deadline`).
+   - The priority-order test fixture specified a start time later than its default end time; corrected the fixture's end time to 17:00.
+4. Focused rerun — **11 passed, 1 failed in 3.45s**. The lower-priority task's +10-day deadline allowed placement in the next weekly availability slot; corrected the test scenario to a +4-day deadline so that no such slot was available before the cutoff.
+5. Focused rerun — **12 passed in 3.24s**.
+6. Added tests for the actual Flask availability-update/proposal/confirmation path and `task.deadline_changed` proposal handling. Focused run — **13 passed, 1 failed in 5.04s**. The browser page failed while rendering a proposal because Jinja resolved `adjustment.payload.items` as the dictionary method rather than its `items` key.
+7. Corrected `templates/schedule.html` to use bracket-key access (`adjustment.payload["items"]`) in its presence check, loop, and move count. Focused rerun command: `& '.venv\Scripts\python.exe' -m pytest -q tests/test_s08_schedule_adjustments.py` — **14 passed in 4.11s**.
+8. Regression command: `& '.venv\Scripts\python.exe' -m pytest -q tests/test_database.py tests/test_domain_rules.py tests/test_events.py tests/test_module_interfaces.py tests/test_s04_deadline_management.py tests/test_s05_priority.py tests/test_s07_schedule.py tests/test_s09_reminders.py tests/test_s09_routes.py` — **155 passed in 24.16s**.
+9. `git diff --check` — **passed** (no whitespace errors; Git displayed only LF-to-CRLF working-copy warnings for the two edited Python/HTML files).
+
+The focused S08 tests include confirmation and preservation of session fields, Reminder updates, default and explicit missed-session handling, overlaps, missing availability, insufficient fit, exact-slot and deadline cutoffs, priority/deadline ordering, stale/rejected proposals, availability-update route behavior, and the deadline-change event path. Regression tests cover Data Access, domain rules, events, module interfaces, S04, S05, accepted S07, and S09 Reminder behavior/routes.
+
+### Step 6 status and limitations
+
+- Focused S08 and the selected regression checks pass at the final run; no remaining test failure is known from these commands.
+- The run does not resolve the PRD's FR-07/FR-09 consolidation question (OQ-24/OQ-25), define an availability recency policy, or change broader task-completion behavior; those remain out of scope as instructed.
+- **Human decision:** Pending. This evidence does not mark S08 accepted and does not make an Accept/Revise/Reject decision.
+- **Integration:** Pending the later human-review and integration steps. No branch switch, commit, or push was made.

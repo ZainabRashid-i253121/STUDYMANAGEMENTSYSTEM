@@ -4,9 +4,9 @@
 
 **Stage:** 4 — Slice-by-slice implementation
 
-**Plan version:** v0.7 — S08 approved adjustment policies and implementation status from v0.6
+**Plan version:** v0.8 — S08 Step 6 verification results from v0.7
 
-**Status:** S07 is accepted and already present on `main`. S08 AFK implementation is complete; Step 6 verification and human review remain pending.
+**Status:** S07 is accepted and already present on `main`. S08 AFK implementation and Step 6 verification are complete; human review and integration remain pending.
 **Planning basis:** `final-prd.md` (PRD v1.2), `architecture.md`, `AGENTS.md`, and ADR-001 to ADR-006.
 
 > This plan groups the original 27 proposed slices into 12 broader vertical slices. It does not approve unresolved requirements or proposed ADR decisions. Testing and final verification are a separate Stage 5 activity, not an implementation slice.
@@ -308,7 +308,7 @@ The following matters must be resolved by the group before implementing the affe
 
 **Dependencies / gates:** S01, S04, S05, S07; G-06, G-07, G-08, G-14, G-15, OI-03, OI-05.
 
-**S08 current status (2026-11-28):** AFK/delegated mode selected because Person 3 previously selected AFK for the assigned slices. The user approved the adjustment policies recorded in the S08 Workflow Evidence Log. S08 proposal, confirmation, overlap/missed-session handling, and Reminder event behavior are implemented. Step 6 testing/checks and human review have not been performed; S08 is not yet accepted or integrated.
+**S08 current status (2026-11-28):** AFK/delegated mode selected because Person 3 previously selected AFK for the assigned slices. The user approved the adjustment policies recorded in the S08 Workflow Evidence Log. S08 proposal, confirmation, overlap/missed-session handling, and Reminder event behavior are implemented. Step 6 focused verification passed (14 S08 tests and 155 selected regression tests; see the S08 Workflow Evidence Log for commands and iteration history). Human review and integration remain pending; S08 is not accepted or integrated.
 
 ### S09 — Reminder preferences, delivery, and updates
 
@@ -576,6 +576,7 @@ Preserve meaningful versions in Git history or as separate versioned files (for 
 | v0.5 | Recorded Person 3's final ACCEPT decision and reason, confirmed S07's existing integration on `main`, and retained the visual browser verification limitation. |
 | v0.6 | Reconciled ADR-006's accepted status with approval evidence; documented S08 FR-07/FR-09 traceability, AFK selection, Reminder event contract, and the user-decision gate before implementation. |
 | v0.7 | Recorded the team's approved S08 adjustment policies, Schedule-to-Reminder behavior, implemented proposal/confirmation flow, and pending Step 6/human review status. |
+| v0.8 | Recorded S08 Step 6 focused and regression test results, the template correction, and pending human review/integration status. |
 
 ---
 

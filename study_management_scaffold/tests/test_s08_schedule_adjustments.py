@@ -9,13 +9,15 @@ from Reminder import create_reminder, list_reminders, register_event_handlers
 from Schedule import (
     apply_schedule_adjustment,
     list_study_sessions,
+    list_schedule_adjustments,
     propose_schedule_adjustment,
     reject_schedule_adjustment,
+    register_event_handlers as register_schedule_event_handlers,
     schedule_study_session,
     set_availability,
     update_availability,
 )
-from Task_Management import create_task
+from Task_Management import create_task, update_task_deadline
 
 
 def _future_date(now, days):
@@ -147,7 +149,7 @@ def test_session_that_cannot_fit_before_deadline_stays_unchanged(test_db, user_i
     proposal = propose_schedule_adjustment(user_id, now=now)
     item = next(item for item in proposal["items"] if item["id"] == session_id)
     assert item["result"] == "unchanged"
-    assert "cannot fit" in item["reason"]
+    assert "fits before the task deadline" in item["reason"]
 
 
 @pytest.mark.parametrize(("duration", "expected"), [(60, "move"), (61, "unchanged")])
@@ -192,7 +194,7 @@ def test_adjustment_proposal_considers_priority_and_deadline(test_db, user_id):
         user_id, session_date, deadline=_future_date(now, 2)
     )
     low_task, low_session = _task_and_session(
-        user_id, session_date, deadline=_future_date(now, 10), start="16:00"
+        user_id, session_date, deadline=_future_date(now, 4), start="16:00", end="17:00"
     )
 
     proposal = propose_schedule_adjustment(user_id, now=now)
@@ -238,3 +240,80 @@ def test_rejected_proposal_keeps_sessions_and_emits_no_reschedule_event(test_db,
     )
     unchanged = next(row for row in list_study_sessions(user_id) if row["id"] == session_id)
     assert unchanged["session_date"] == _future_date(now, 8)
+
+
+def test_availability_update_route_shows_proposal_and_requires_confirmation(test_db, user_id):
+    from app import create_app
+
+    now = datetime.now().replace(hour=8, minute=0, second=0, microsecond=0)
+    available_date = now.date() + timedelta(days=1)
+    availability_id = set_availability(
+        user_id, available_date.weekday(), "10:00", "11:00"
+    )
+    task_id, session_id = _task_and_session(
+        user_id, _future_date(now, 8), deadline=_future_date(now, 14)
+    )
+    app = create_app({"TESTING": True, "SECRET_KEY": "s08-schedule-route-secret"})
+    client = app.test_client()
+    with client.session_transaction() as session:
+        session["user_id"] = user_id
+    assert client.get("/schedule").status_code == 200
+    with client.session_transaction() as session:
+        token = session["_csrf_token"]
+
+    response = client.post(
+        f"/availability/{availability_id}",
+        data={
+            "csrf_token": token,
+            "day_of_week": str(available_date.weekday()),
+            "start_time": "09:00",
+            "end_time": "10:00",
+        },
+    )
+    assert response.status_code == 302
+    page = client.get("/schedule")
+    assert page.status_code == 200
+    assert b"Proposed schedule adjustments" in page.data
+    assert b"S08 adjustment task" in page.data
+    proposal = next(
+        adjustment for adjustment in list_schedule_adjustments(user_id)
+        if adjustment["status"] == "proposed"
+    )
+    assert next(item for item in proposal["payload"]["items"] if item["id"] == session_id)["result"] == "move"
+    unchanged = next(row for row in list_study_sessions(user_id) if row["id"] == session_id)
+    assert unchanged["session_date"] == _future_date(now, 8)
+
+    response = client.post(
+        f"/schedule/adjustments/{proposal['id']}/apply",
+        data={"csrf_token": token, "browser_utc_offset_minutes": "-300"},
+    )
+    assert response.status_code == 302
+    updated = next(row for row in list_study_sessions(user_id) if row["id"] == session_id)
+    assert (updated["session_date"], updated["start_time"], updated["end_time"]) == (
+        available_date.isoformat(), "09:00", "10:00"
+    )
+
+
+def test_deadline_change_event_creates_schedule_review_proposal(test_db, user_id):
+    now = datetime.now().replace(hour=8, minute=0, second=0, microsecond=0)
+    available_date = now.date() + timedelta(days=1)
+    set_availability(user_id, available_date.weekday(), "09:00", "11:00")
+    task_id, session_id = _task_and_session(
+        user_id, _future_date(now, 8), deadline=_future_date(now, 14)
+    )
+    register_schedule_event_handlers()
+
+    update_task_deadline(
+        user_id, task_id,
+        f"{_future_date(now, 13)}T23:59:00+00:00",
+    )
+    Events.process_pending_events(user_id=user_id)
+
+    proposals = [
+        adjustment for adjustment in list_schedule_adjustments(user_id)
+        if adjustment["status"] == "proposed"
+    ]
+    assert len(proposals) == 1
+    item = next(item for item in proposals[0]["payload"]["items"] if item["id"] == session_id)
+    assert item["result"] == "move"
+    assert item["new_session_date"] <= _future_date(now, 13)
