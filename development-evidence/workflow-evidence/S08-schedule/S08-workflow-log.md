@@ -4,7 +4,7 @@
 
 - **Slice:** S08 — Flexible Study Schedule adjustments.
 - **Responsible member:** Person 3.
-- **Stage 4 status:** Steps 1–6 completed. The first and second Step 7 review decisions were REVISE; the second review's requested route test and evidence correction are recorded below and have been verified. A subsequent human review remains pending. S08 is not accepted or integrated.
+- **Stage 4 status:** Steps 1–7 completed. The first two Step 7 reviews were REVISE; the team recorded final ACCEPT in the review section below after the remaining corrections passed. Step 8 integration status is recorded below.
 - **Requirements:** PRD FR-07 / AC-FR-07.1–07.2; FR-09 / AC-FR-09.1–09.2. Related reminder outcome: FR-14 / AC-FR-14.4.
 - **Priority:** `plan.md` v0.5 lists S08 immediately after accepted S07.
 - **Dependencies:** The plan lists S01, S04, S05, and S07. Git history and tracked implementation evidence confirm all are on `main`:
@@ -234,3 +234,10 @@ No test failure occurred in this correction cycle. The 106-test result from the 
 - **Overall decision:** REVISE, as supplied by the team. The requested commit-history record and route-test coverage are addressed; a subsequent human review is still required.
 - **Visual browser:** Not performed; the previously accepted visual-verification limitation remains documented. The Flask test-client route test is not described as a visible-browser walkthrough.
 - **Integration:** Current pushed feature-branch tip is `bc4c909` (`S08 Second Human Validation`) on `person3-s08-implementation`; `6af3a68` and `bfb1787` are earlier commits in its history. `main` remains at `2b91bc4`; S08 is not integrated.
+
+## Stage 4 Step 7 — Final human review — 2026-11-29
+
+- **Team decision: ACCEPT.** Reason: the reviewed FR-07/FR-09 adjustment behaviors and all four approved S08 policies are implemented; the remaining equal-priority tie-break, manual priority-refresh route, Data Access boundary, and evidence corrections have been addressed and verified. The focused route test passed (1 passed), the affected regression set passed (107 passed), and `git diff --check` passed.
+- The team accepted the visual browser walkthrough as an acknowledged verification gap. No visible-browser walkthrough is claimed; Flask test-client coverage is recorded separately.
+- The FR-07/FR-09 consolidation, availability recency, and broader task-completion questions remain outside S08 scope; no additional behavior was inferred or added.
+- Immediately before Step 8, local `person3-s08-implementation` was at `e136945` (`S08 Third Human Validation`), one commit ahead of `origin/person3-s08-implementation` at `bc4c909`. Local `main` and `origin/main` were at `2b91bc4`. Step 8 integration was pending at this point; the subsequent integration result is recorded below.
