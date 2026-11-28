@@ -4,7 +4,7 @@
 
 - **Slice:** S08 — Flexible Study Schedule adjustments.
 - **Responsible member:** Person 3.
-- **Stage 4 status:** Steps 1–7 completed. The first two Step 7 reviews were REVISE; the team recorded final ACCEPT in the review section below after the remaining corrections passed. Step 8 integration status is recorded below.
+- **Stage 4 status:** Steps 1–9 completed for S08. The team's final Step 7 decision was ACCEPT; Step 8 integration and the plan/context update are recorded below. Integration is local to `main`; no push was performed.
 - **Requirements:** PRD FR-07 / AC-FR-07.1–07.2; FR-09 / AC-FR-09.1–09.2. Related reminder outcome: FR-14 / AC-FR-14.4.
 - **Priority:** `plan.md` v0.5 lists S08 immediately after accepted S07.
 - **Dependencies:** The plan lists S01, S04, S05, and S07. Git history and tracked implementation evidence confirm all are on `main`:
@@ -229,11 +229,11 @@ Commands were run from `study_management_scaffold` using the project-local `.ven
 
 No test failure occurred in this correction cycle. The 106-test result from the preceding review remains recorded above; the final affected run now includes the added manual-review route case.
 
-### Current status
+### Status after second review (historical; before final review)
 
-- **Overall decision:** REVISE, as supplied by the team. The requested commit-history record and route-test coverage are addressed; a subsequent human review is still required.
+- **Decision at this point:** REVISE, as supplied by the team. This was superseded by the final ACCEPT recorded below after the remaining correction was verified.
 - **Visual browser:** Not performed; the previously accepted visual-verification limitation remains documented. The Flask test-client route test is not described as a visible-browser walkthrough.
-- **Integration:** Current pushed feature-branch tip is `bc4c909` (`S08 Second Human Validation`) on `person3-s08-implementation`; `6af3a68` and `bfb1787` are earlier commits in its history. `main` remains at `2b91bc4`; S08 is not integrated.
+- **Integration at that point:** Remote feature tip was `bc4c909`; local `main` and `origin/main` were at `2b91bc4`. S08 had not yet been integrated.
 
 ## Stage 4 Step 7 — Final human review — 2026-11-29
 
@@ -241,3 +241,10 @@ No test failure occurred in this correction cycle. The 106-test result from the 
 - The team accepted the visual browser walkthrough as an acknowledged verification gap. No visible-browser walkthrough is claimed; Flask test-client coverage is recorded separately.
 - The FR-07/FR-09 consolidation, availability recency, and broader task-completion questions remain outside S08 scope; no additional behavior was inferred or added.
 - Immediately before Step 8, local `person3-s08-implementation` was at `e136945` (`S08 Third Human Validation`), one commit ahead of `origin/person3-s08-implementation` at `bc4c909`. Local `main` and `origin/main` were at `2b91bc4`. Step 8 integration was pending at this point; the subsequent integration result is recorded below.
+
+## Stage 4 Step 8 integration and Step 9 context update — 2026-11-29
+
+- Integrated the accepted local `person3-s08-implementation` branch into local `main` with a non-fast-forward merge. Merge commit: `6aa31c3` (`Integrate accepted S08 schedule adjustments`); parents: `2b91bc4` (`main` before integration) and `6b9f72e` (accepted feature branch tip). This preserves the feature-branch commit history, including `e136945` and the final ACCEPT record.
+- Local `main` now contains S08. `origin/main` remains at `2b91bc4`, and `origin/person3-s08-implementation` remains at `bc4c909`; no push was performed. The local feature branch remains at `6b9f72e`.
+- Updated `plan.md` to v0.11 with the final ACCEPT and local integration status; preserved v0.10 and added `plan-history/plan-v11.md`.
+- The browser walkthrough remains unperformed and documented as an accepted verification limitation. No tests were rerun during integration; the verified results immediately before acceptance remain 1 focused route test passed, 107 affected tests passed, and `git diff --check` passed.
