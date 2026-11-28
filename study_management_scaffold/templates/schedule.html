@@ -50,6 +50,11 @@
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <button type="submit">Create Study Schedule</button>
   </form>
+  <form method="post" action="{{ url_for('preview_schedule_adjustments') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label><input type="checkbox" name="include_missed"> Include missed sessions in this adjustment request</label>
+    <button type="submit">Review schedule adjustments</button>
+  </form>
   {% if sessions %}
     <ul>
       {% for study_session in sessions %}
@@ -66,4 +71,55 @@
     <p>No Scheduled Study Sessions to display.</p>
   {% endif %}
 </section>
+
+<section aria-labelledby="adjustments-heading">
+  <h2 id="adjustments-heading">Proposed schedule adjustments</h2>
+  <p>Review each proposed change. Existing sessions move only after you confirm.</p>
+  {% set pending_adjustments = adjustments|selectattr('status', 'equalto', 'proposed')|list %}
+  {% if pending_adjustments %}
+    {% for adjustment in pending_adjustments %}
+      <article class="task" aria-labelledby="adjustment-{{ adjustment.id }}-heading">
+        <h3 id="adjustment-{{ adjustment.id }}-heading">Adjustment proposal {{ adjustment.id }}</h3>
+        {% if adjustment.payload["items"] %}
+          <ul>
+            {% for item in adjustment.payload["items"] %}
+              <li>
+                Session {{ item.id }}{% if item.task_title %} ({{ item.task_title }}){% endif %}:
+                {% if item.result == 'move' %}
+                  {{ item.old_session_date }} {{ item.old_start_time }}–{{ item.old_end_time }}
+                  → {{ item.new_session_date }} {{ item.new_start_time }}–{{ item.new_end_time }}
+                {% else %}
+                  remains {{ item.old_session_date }} {{ item.old_start_time }}–{{ item.old_end_time }}
+                {% endif %}
+                — {{ item.reason }}
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p>No Scheduled Study Sessions were available to adjust.</p>
+        {% endif %}
+        {% set move_count = adjustment.payload["items"]|selectattr('result', 'equalto', 'move')|list|length %}
+        {% if move_count %}
+          <form method="post" action="{{ url_for('apply_proposed_schedule_adjustments', adjustment_id=adjustment.id) }}"
+                onsubmit="return confirm('Apply these proposed session date and time changes?');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="browser_utc_offset_minutes" class="browser-utc-offset">
+            <button type="submit">Confirm and apply {{ move_count }} change(s)</button>
+          </form>
+        {% endif %}
+        <form method="post" action="{{ url_for('reject_proposed_schedule_adjustments', adjustment_id=adjustment.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit">Keep the current sessions</button>
+        </form>
+      </article>
+    {% endfor %}
+  {% else %}
+    <p>No schedule adjustments are waiting for your review.</p>
+  {% endif %}
+</section>
+<script>
+  document.querySelectorAll(".browser-utc-offset").forEach((field) => {
+    field.value = new Date().getTimezoneOffset();
+  });
+</script>
 {% endblock %}

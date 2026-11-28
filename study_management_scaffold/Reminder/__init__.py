@@ -7,7 +7,11 @@ from datetime import datetime, timedelta, timezone
 import uuid
 
 import Events
-from Data_Access.database import connection_scope
+from Data_Access.database import (
+    connection_scope,
+    select_pending_session_reminders,
+    update_pending_session_reminder,
+)
 from Domain_Rules import DomainRuleError, validate_deadline_datetime, validate_iso_datetime, validate_reminder_status
 from Task_Management import get_task
 from Schedule import list_study_sessions
@@ -239,11 +243,37 @@ def _handle_task_completion_changed(event):
         )
 
 
+def _handle_scheduled_session_rescheduled(event):
+    payload = event["payload"]
+    session_id = payload.get("session_id")
+    new_event_at = payload.get("new_event_at")
+    if session_id is None or not new_event_at:
+        return
+    clean_event_at = _clean_instant(
+        new_event_at, "The new session event time", require_offset=True
+    )
+    now = datetime.now(timezone.utc)
+    for reminder in select_pending_session_reminders(event["user_id"], session_id):
+        offset_seconds = reminder["offset_seconds"]
+        if offset_seconds is None:
+            continue
+        remind_at = (_utc_datetime(clean_event_at) - timedelta(seconds=offset_seconds)).isoformat()
+        skipped = _utc_datetime(remind_at) <= now
+        update_pending_session_reminder(
+            event["user_id"], reminder["id"], clean_event_at, remind_at,
+            skipped=skipped,
+            notice=("A reminder became overdue after its session was rescheduled and was skipped."
+                    if skipped else None),
+        )
+
+
 def register_event_handlers():
-    """Register Reminder consumers for the established Task Management events."""
+    """Register Reminder consumers for Task Management and Schedule events."""
     for event_type, consumer, handler in (
         ("task.deadline_changed", "reminder.deadline_updates", _handle_deadline_changed),
         ("task.completion_changed", "reminder.task_completion", _handle_task_completion_changed),
+        ("scheduled_session.rescheduled", "reminder.session_updates",
+         _handle_scheduled_session_rescheduled),
     ):
         try:
             Events.register_handler(event_type, consumer, handler)

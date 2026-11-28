@@ -1,6 +1,7 @@
 """Centralized SQLite connection and schema initialization."""
 from contextlib import contextmanager
 from pathlib import Path
+import json
 import sqlite3
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -99,6 +100,126 @@ def insert_study_sessions(user_id, sessions):
             session_ids.append(cursor.lastrowid)
     return session_ids
 
+
+def create_schedule_adjustment(user_id, payload):
+    """Persist a Schedule-owned adjustment proposal for explicit user review."""
+    with connection_scope() as connection:
+        cursor = connection.execute(
+            "INSERT INTO schedule_adjustments (user_id, payload) VALUES (?, ?)",
+            (user_id, json.dumps(payload, sort_keys=True)),
+        )
+        return cursor.lastrowid
+
+
+def select_schedule_adjustments(user_id):
+    with connection_scope() as connection:
+        rows = connection.execute(
+            "SELECT id, user_id, status, payload, created_at, updated_at "
+            "FROM schedule_adjustments WHERE user_id = ? ORDER BY id DESC",
+            (user_id,),
+        ).fetchall()
+    return [_decode_schedule_adjustment(row) for row in rows]
+
+
+def select_schedule_adjustment(user_id, adjustment_id):
+    with connection_scope() as connection:
+        row = connection.execute(
+            "SELECT id, user_id, status, payload, created_at, updated_at "
+            "FROM schedule_adjustments WHERE id = ? AND user_id = ?",
+            (adjustment_id, user_id),
+        ).fetchone()
+    return _decode_schedule_adjustment(row)
+
+
+def set_schedule_adjustment_status(db, user_id, adjustment_id, status):
+    cursor = db.execute(
+        "UPDATE schedule_adjustments SET status = ?, updated_at = CURRENT_TIMESTAMP "
+        "WHERE id = ? AND user_id = ? AND status = 'proposed'",
+        (status, adjustment_id, user_id),
+    )
+    return cursor.rowcount == 1
+
+
+def update_scheduled_session_time(db, user_id, session):
+    """Update only date/time, guarded by the proposal's original session values."""
+    cursor = db.execute(
+        "UPDATE study_sessions SET session_date = ?, start_time = ?, end_time = ? "
+        "WHERE id = ? AND user_id = ? AND status = 'scheduled' AND task_id IS ? "
+        "AND session_date = ? AND start_time = ? AND end_time = ? AND notes IS ?",
+        (session["new_session_date"], session["new_start_time"], session["new_end_time"],
+         session["id"], user_id, session["task_id"], session["old_session_date"],
+         session["old_start_time"], session["old_end_time"], session["notes"]),
+    )
+    return cursor.rowcount == 1
+
+
+class _ScheduleAdjustmentConflict(Exception):
+    """Signal a stale adjustment so the enclosing transaction rolls back."""
+
+
+def persist_schedule_adjustment(user_id, adjustment_id, updates, publish_event):
+    """Atomically persist confirmed session times, their events, and proposal status."""
+    try:
+        with connection_scope() as connection:
+            for session, event_payload in updates:
+                if not update_scheduled_session_time(connection, user_id, session):
+                    raise _ScheduleAdjustmentConflict
+                publish_event(
+                    "scheduled_session.rescheduled", user_id, event_payload,
+                    db=connection,
+                )
+            if not set_schedule_adjustment_status(
+                connection, user_id, adjustment_id, "applied"
+            ):
+                raise _ScheduleAdjustmentConflict
+    except _ScheduleAdjustmentConflict:
+        return False
+    return True
+
+
+def reject_schedule_adjustment(user_id, adjustment_id):
+    """Mark one user's pending adjustment as rejected."""
+    with connection_scope() as connection:
+        return set_schedule_adjustment_status(
+            connection, user_id, adjustment_id, "rejected"
+        )
+
+
+def select_pending_session_reminders(user_id, session_id):
+    with connection_scope() as connection:
+        rows = connection.execute(
+            "SELECT id, remind_at, offset_seconds FROM reminders "
+            "WHERE user_id = ? AND session_id = ? AND event_type = 'session' "
+            "AND status = 'pending' ORDER BY id",
+            (user_id, session_id),
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def update_pending_session_reminder(user_id, reminder_id, event_at, remind_at, *, skipped, notice=None):
+    status = "skipped" if skipped else "pending"
+    with connection_scope() as connection:
+        cursor = connection.execute(
+            "UPDATE reminders SET event_at = ?, remind_at = ?, status = ?, "
+            "last_attempt_at = NULL, claim_token = NULL, claim_expires_at = NULL, "
+            "updated_at = CURRENT_TIMESTAMP WHERE id = ? AND user_id = ? AND status = 'pending'",
+            (event_at, remind_at, status, reminder_id, user_id),
+        )
+        if cursor.rowcount == 1 and skipped and notice:
+            connection.execute(
+                "INSERT INTO reminder_notices (user_id, reminder_id, notice_type, message) "
+                "VALUES (?, ?, 'skipped', ?)", (user_id, reminder_id, notice)
+            )
+        return cursor.rowcount == 1
+
+
+def _decode_schedule_adjustment(row):
+    if row is None:
+        return None
+    data = dict(row)
+    data["payload"] = json.loads(data["payload"])
+    return data
+
 def init_db():
     """Create all application tables; safe to call repeatedly."""
     schema = """
@@ -154,6 +275,17 @@ def init_db():
         CHECK (start_time < end_time)
     );
     CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON study_sessions(user_id);
+    CREATE TABLE IF NOT EXISTS schedule_adjustments (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        status TEXT NOT NULL DEFAULT 'proposed'
+            CHECK (status IN ('proposed', 'applied', 'rejected')),
+        payload TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_schedule_adjustments_user ON schedule_adjustments(user_id, id);
     CREATE TABLE IF NOT EXISTS reminder_preferences (
         user_id INTEGER PRIMARY KEY,
         enabled INTEGER NOT NULL DEFAULT 1 CHECK (enabled IN (0, 1)),

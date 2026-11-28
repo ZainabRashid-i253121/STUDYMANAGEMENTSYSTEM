@@ -4,9 +4,9 @@
 
 **Stage:** 4 — Slice-by-slice implementation
 
-**Plan version:** v0.5 — S07 final human acceptance and integration status update from v0.4
+**Plan version:** v0.10 — S08 second human review corrections from v0.9
 
-**Status:** S07 is accepted and already present on `main`; other slice statuses are unchanged.
+**Status:** S07 is accepted and already present on `main`. S08 AFK implementation and review corrections are verified; the first and second human review decisions were REVISE. A subsequent human review and integration remain pending.
 **Planning basis:** `final-prd.md` (PRD v1.2), `architecture.md`, `AGENTS.md`, and ADR-001 to ADR-006.
 
 > This plan groups the original 27 proposed slices into 12 broader vertical slices. It does not approve unresolved requirements or proposed ADR decisions. Testing and final verification are a separate Stage 5 activity, not an implementation slice.
@@ -58,7 +58,7 @@ The following matters must be resolved by the group before implementing the affe
 | G-04 | Decide import behavior for duplicates, incomplete data, cancelled/disappearing tasks, partial updates, outdated information, and retries. | S06 |
 | G-05 | Approve exact prioritization rules, including equal deadlines, missing deadlines, and unclear outcomes. | S03, S04, S05, S06, S07 |
 | G-06 | Define valid deadline changes, conflict conditions, disputed values, review timing, and conflict effects on priority/scheduling. | S04, S05, S06, S08 |
-| G-07 | S07 creation rules are recorded in the S07 section. Resolve remaining adjustment rules, missed sessions, preserved session details, and the FR-07/FR-09 relationship before the affected S08 behavior. | S08 |
+| G-07 | S07 creation rules are recorded in the S07 section. S08 adjustment policies for user confirmation, preserved session details, missed sessions, saved availability, and existing overlaps were approved on 2026-11-28. FR-07/FR-09 remain separately traced without changing the PRD. | S08 |
 | G-08 | Decide completion-list defaults, completion effects on priority/scheduling, completion-date behavior on reversion, and existing scheduled sessions when a task is completed. | S03, S05, S07, S09, S10 |
 | G-09 | Decide reminder-time choices, multiple reminders, passed reminder times, completed-task reminders, delivery-failure handling, and deployment background-processing capability. | S09 |
 | G-10 | Decide concurrent timer behavior, interrupted timer recovery, timer behavior for completed/deleted tasks, sessions spanning midnight, and whether Recorded Study Sessions can be corrected/deleted/manually created. | S10, S11 |
@@ -72,7 +72,7 @@ The following matters must be resolved by the group before implementing the affe
 
 - **OI-01 — Task creation path:** If external import is infeasible, the PRD has no approved alternative task-creation requirement. Decide whether manual entry is in scope.
 - **OI-02 — Deadline-change initiator:** Confirm whether deadline changes can be user-initiated, import-initiated, or both.
-- **OI-03 — Schedule notification:** Confirm how Schedule Management learns about deadline and priority changes. The architecture does not fully specify the trigger mechanism.
+- **OI-03 — Schedule notification:** Resolved for S08 implementation: Schedule consumes the existing `task.deadline_changed` event to create a review proposal; the Schedule page also lets the user request a fresh proposal using current Task Priority and deadline values.
 - **OI-04 — Task deletion effects:** Decide effects on Priority data, Scheduled Study Sessions linked to the task, and imported staging records.
 - **OI-05 — Scheduled-session deletion:** Decide whether deleting a Scheduled Study Session triggers schedule adjustment.
 - **OI-06 — Availability ownership:** Architecture/ADR-006 assigns availability to Schedule Management, while `AGENTS.md` says not to assign ownership until the architecture is updated. Resolve through G-14.
@@ -275,7 +275,7 @@ The following matters must be resolved by the group before implementing the affe
 - Schedule Management owns the Study Schedule and Scheduled Study Sessions.
 - The system does not invent scheduling rules for insufficient availability, overlaps, or other unresolved cases.
 
-**Approved S07 scheduling rules:** Use each task's user-entered study-duration estimate; schedule higher-priority tasks first and, for equal priorities, the nearest deadline first; place sessions only within saved available days and time slots; allocate chronologically and allow an estimate to span available slots; require sessions to finish by the task deadline; do not overbook, and leave work unscheduled when available time is insufficient. Tasks with no deadline or Undetermined priority remain unscheduled. These decisions apply to S07 schedule creation and do not define S08 adjustment behavior.
+**Approved S07 scheduling rules:** Use each task's user-entered study-duration estimate; schedule higher-priority tasks first and, for equal priorities, the nearest deadline first; place sessions only within saved available days and time slots; allocate chronologically and allow an estimate to span available slots; require sessions to finish by the task deadline; do not overbook, and leave work unscheduled when available time is insufficient. Tasks with no deadline or Undetermined priority remain unscheduled. The estimate and multi-slot splitting rules are specific to S07 creation. S08 uses existing task Priority/deadline ordering when considering adjustment proposals, as recorded in its separately approved criteria; it preserves each existing session's duration.
 
 **Dependencies / gates:** S01, S02, S03, S05; G-07, G-08, G-14, OI-06, OI-09.
 
@@ -294,13 +294,21 @@ The following matters must be resolved by the group before implementing the affe
 
 **Requirements / sources:** FR-07 and AC-FR-07.1–07.2; FR-09 and AC-FR-09.1–09.2; ADR-005, ADR-006; EC-06–EC-09, EC-13.
 
+**Requirement mapping:** In S08 traceability, FR-07 covers the availability-update trigger; FR-09 covers adjustment support for relevant deadline, priority, or availability changes. FR-07.2 also requires deadline and priority changes to be considered when availability-triggered adjustment occurs. S08 keeps both PRD requirement IDs and their acceptance criteria; this mapping does not consolidate or change the PRD.
+
 **Acceptance criteria:**
 - Availability changes are reflected in the Study Schedule according to approved rules.
 - Relevant deadline and priority changes can trigger/support schedule adjustment.
 - The system follows the approved adjustment/confirmation behavior.
 - Successfully rescheduled Scheduled Study Sessions notify Reminder through the agreed event/interface.
+- A proposal is shown before any existing session is moved; only the user's explicit confirmation applies its date/time changes.
+- Session owner, task association, notes, and status remain unchanged. Sessions that do not fit saved availability before their task deadline remain unchanged.
+- Missed sessions remain unchanged unless the user explicitly asks to include them; detected existing overlaps are shown for user review and are not auto-resolved.
+- A saved weekly availability period is required before proposing moves. The existing data model has no availability recency value, so no expiration threshold is inferred.
 
 **Dependencies / gates:** S01, S04, S05, S07; G-06, G-07, G-08, G-14, G-15, OI-03, OI-05.
+
+**S08 current status (2026-11-29):** AFK/delegated mode selected because Person 3 previously selected AFK for the assigned slices. The user approved the adjustment policies recorded in the S08 Workflow Evidence Log. Proposal/confirmation, overlap/missed-session handling, Reminder event behavior, and the Data Access transaction boundary are implemented. Initial Step 6 verification passed (14 focused S08 tests and 155 selected regression tests); first-review corrections passed the focused equal-priority test and 106 affected tests. The second review decision was REVISE. Its requested manual priority-review route test passed (1 focused case), and the expanded affected set passed (107 tests). A subsequent human review and integration remain pending; S08 is not accepted or integrated. The visual browser walkthrough remains an acknowledged limitation. The current pushed feature-branch tip is `bc4c909`; `main` remains at `2b91bc4`. See the S08 Workflow Evidence Log for commands, review decisions, and iteration history.
 
 ### S09 — Reminder preferences, delivery, and updates
 
@@ -566,6 +574,11 @@ Preserve meaningful versions in Git history or as separate versioned files (for 
 | v0.3 | Recorded S04 decisions, accepted ADR-006 ownership, AFK execution choice, timestamp data contract, and S04 implementation/review status. |
 | v0.4 | Recorded the approved S07 creation rules, implementation and verification status, REVISE decision, pending final human decision, and existing presence on `main`. |
 | v0.5 | Recorded Person 3's final ACCEPT decision and reason, confirmed S07's existing integration on `main`, and retained the visual browser verification limitation. |
+| v0.6 | Reconciled ADR-006's accepted status with approval evidence; documented S08 FR-07/FR-09 traceability, AFK selection, Reminder event contract, and the user-decision gate before implementation. |
+| v0.7 | Recorded the team's approved S08 adjustment policies, Schedule-to-Reminder behavior, implemented proposal/confirmation flow, and pending Step 6/human review status. |
+| v0.8 | Recorded S08 Step 6 focused and regression test results, the template correction, and pending human review/integration status. |
+| v0.9 | Recorded the first S08 human review (overall REVISE), component-level outcomes, approved corrections, retest results, browser limitation, and feature-branch status. |
+| v0.10 | Recorded the second S08 REVISE decision, the manual priority-review route test, actual feature-branch/main history, and latest affected test results. |
 
 ---
 
@@ -575,6 +588,6 @@ Preserve meaningful versions in Git history or as separate versioned files (for 
 2. `AGENTS.md` treats Scheduled Study Session deletion as unresolved, while PRD v1.2 and ADR-006 describe it. Resolve this under G-14 before S11.
 4. `AGENTS.md` says completed tasks are excluded from priority and future schedule generation/adjustment, while the PRD retains open questions about completion effects. Resolve G-08 before implementing those effects.
 5. The PRD defines Manual Task Entry in its glossary, but the functional requirements do not establish it as an implemented feature; `AGENTS.md` says manual task creation is not supported. Resolve OI-01/G-14, especially if external import is infeasible.
-6. S07 schedule-creation rules are specified above. Do not extend them to S08 schedule-adjustment behavior; resolve any remaining adjustment rules before implementing that slice.
+6. S07 task-estimate and multi-slot splitting rules remain scoped to S07. For S08, use the existing Priority/deadline ordering when proposing feasible moves to satisfy FR-07.2 and FR-09; preserve each existing session's duration rather than splitting it. Users review and confirm proposals; only date/time changes; missed sessions are excluded unless explicitly included; overlaps and sessions that do not fit remain unchanged for review.
 7. External source selection and feasibility are unresolved. Do not present external import as complete unless a feasible source and approved integration path exist.
 8. ADR-001 to ADR-005 remain Proposed. ADR-006 is Accepted following explicit project-team approval. Preserve each individual status.

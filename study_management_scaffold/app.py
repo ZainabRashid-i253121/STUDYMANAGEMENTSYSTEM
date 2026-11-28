@@ -14,7 +14,9 @@ from Reminder import (
     complete_delivery, list_notices, dismiss_notice, POLL_INTERVAL_SECONDS,
 )
 from Schedule import (
-    generate_study_schedule, list_availability, list_study_sessions,
+    apply_schedule_adjustment, generate_study_schedule, list_availability,
+    list_schedule_adjustments, list_study_sessions, propose_schedule_adjustment,
+    reject_schedule_adjustment, register_event_handlers as register_schedule_event_handlers,
     set_availability, update_availability,
 )
 from Task_Management import (
@@ -56,6 +58,7 @@ def create_app(test_config=None):
     init_db()
     init_auth()
     register_event_handlers()
+    register_schedule_event_handlers()
 
     @app.context_processor
     def inject_csrf_token():
@@ -150,15 +153,21 @@ def create_app(test_config=None):
         user_id = session["user_id"]
         availability = list_availability(user_id)
         sessions = list_study_sessions(user_id)
+        adjustments = list_schedule_adjustments(user_id)
         for study_session in sessions:
             task_id = study_session.get("task_id")
             task = get_task(user_id, task_id) if task_id is not None else None
             study_session["task_title"] = task["title"] if task else None
+        for adjustment in adjustments:
+            for item in adjustment["payload"]["items"]:
+                task = get_task(user_id, item["task_id"]) if item["task_id"] is not None else None
+                item["task_title"] = task["title"] if task else None
         return render_template(
             "schedule.html",
             user=current_user(),
             availability=availability,
             sessions=sessions,
+            adjustments=adjustments,
             weekdays=["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
         )
 
@@ -201,6 +210,8 @@ def create_app(test_config=None):
                 request.form.get("end_time", ""),
             )
             flash("Availability saved.", "success")
+            if propose_schedule_adjustment(session["user_id"]):
+                flash("Review the proposed schedule adjustments below before applying any changes.", "success")
         except DomainRuleError as exc:
             flash(str(exc), "error")
         return redirect(url_for("schedule_page"))
@@ -223,6 +234,55 @@ def create_app(test_config=None):
         if updated_id is None:
             abort(404)
         flash("Availability updated.", "success")
+        if propose_schedule_adjustment(session["user_id"]):
+            flash("Review the proposed schedule adjustments below before applying any changes.", "success")
+        return redirect(url_for("schedule_page"))
+
+    @app.post("/schedule/adjustments/propose")
+    @login_required
+    def preview_schedule_adjustments():
+        if not validate_csrf_token(request.form.get("csrf_token")):
+            abort(400)
+        proposal = propose_schedule_adjustment(
+            session["user_id"],
+            include_missed=request.form.get("include_missed") == "on",
+        )
+        if proposal is None:
+            flash("There are no scheduled sessions to adjust.", "success")
+        elif not proposal["availability_snapshot"]:
+            flash("Save current availability before adjusting scheduled sessions.", "error")
+        else:
+            moves = sum(item["result"] == "move" for item in proposal["items"])
+            flash(f"Review the proposal below. It includes {moves} proposed session move(s).", "success")
+        return redirect(url_for("schedule_page"))
+
+    @app.post("/schedule/adjustments/<int:adjustment_id>/apply")
+    @login_required
+    def apply_proposed_schedule_adjustments(adjustment_id):
+        if not validate_csrf_token(request.form.get("csrf_token")):
+            abort(400)
+        try:
+            result = apply_schedule_adjustment(
+                session["user_id"], adjustment_id,
+                request.form.get("browser_utc_offset_minutes"),
+            )
+        except DomainRuleError as exc:
+            flash(str(exc), "error")
+            return redirect(url_for("schedule_page"))
+        flash(
+            f"Confirmed. {len(result['rescheduled_session_ids'])} Scheduled Study Session(s) updated.",
+            "success",
+        )
+        return redirect(url_for("schedule_page"))
+
+    @app.post("/schedule/adjustments/<int:adjustment_id>/reject")
+    @login_required
+    def reject_proposed_schedule_adjustments(adjustment_id):
+        if not validate_csrf_token(request.form.get("csrf_token")):
+            abort(400)
+        if not reject_schedule_adjustment(session["user_id"], adjustment_id):
+            abort(404)
+        flash("The proposed schedule adjustments were dismissed. Existing sessions were kept.", "success")
         return redirect(url_for("schedule_page"))
 
     @app.post("/tasks")
