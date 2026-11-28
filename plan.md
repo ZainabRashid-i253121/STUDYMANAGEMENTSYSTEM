@@ -4,9 +4,9 @@
 
 **Stage:** 4 — Slice-by-slice implementation
 
-**Plan version:** v0.9 — S08 first human review and approved corrections from v0.8
+**Plan version:** v0.10 — S08 second human review corrections from v0.9
 
-**Status:** S07 is accepted and already present on `main`. S08 AFK implementation and review corrections are verified; the first human review decision was REVISE. A second human review and integration remain pending.
+**Status:** S07 is accepted and already present on `main`. S08 AFK implementation and review corrections are verified; the first and second human review decisions were REVISE. A subsequent human review and integration remain pending.
 **Planning basis:** `final-prd.md` (PRD v1.2), `architecture.md`, `AGENTS.md`, and ADR-001 to ADR-006.
 
 > This plan groups the original 27 proposed slices into 12 broader vertical slices. It does not approve unresolved requirements or proposed ADR decisions. Testing and final verification are a separate Stage 5 activity, not an implementation slice.
@@ -308,7 +308,7 @@ The following matters must be resolved by the group before implementing the affe
 
 **Dependencies / gates:** S01, S04, S05, S07; G-06, G-07, G-08, G-14, G-15, OI-03, OI-05.
 
-**S08 current status (2026-11-28):** AFK/delegated mode selected because Person 3 previously selected AFK for the assigned slices. The user approved the adjustment policies recorded in the S08 Workflow Evidence Log. Proposal/confirmation, overlap/missed-session handling, Reminder event behavior, and the Data Access transaction boundary are implemented. Initial Step 6 verification passed (14 focused S08 tests and 155 selected regression tests). The first Step 7 decision was REVISE; after the approved corrections, the equal-priority tie-break test passed and the expanded affected set, including S05 priority tests, passed (106 tests). A second human review and integration remain pending; S08 is not accepted or integrated. The visual browser walkthrough remains an acknowledged limitation. See the S08 Workflow Evidence Log for commands, component decisions, and iteration history.
+**S08 current status (2026-11-29):** AFK/delegated mode selected because Person 3 previously selected AFK for the assigned slices. The user approved the adjustment policies recorded in the S08 Workflow Evidence Log. Proposal/confirmation, overlap/missed-session handling, Reminder event behavior, and the Data Access transaction boundary are implemented. Initial Step 6 verification passed (14 focused S08 tests and 155 selected regression tests); first-review corrections passed the focused equal-priority test and 106 affected tests. The second review decision was REVISE. Its requested manual priority-review route test passed (1 focused case), and the expanded affected set passed (107 tests). A subsequent human review and integration remain pending; S08 is not accepted or integrated. The visual browser walkthrough remains an acknowledged limitation. The current pushed feature-branch tip is `bc4c909`; `main` remains at `2b91bc4`. See the S08 Workflow Evidence Log for commands, review decisions, and iteration history.
 
 ### S09 — Reminder preferences, delivery, and updates
 
@@ -578,6 +578,7 @@ Preserve meaningful versions in Git history or as separate versioned files (for 
 | v0.7 | Recorded the team's approved S08 adjustment policies, Schedule-to-Reminder behavior, implemented proposal/confirmation flow, and pending Step 6/human review status. |
 | v0.8 | Recorded S08 Step 6 focused and regression test results, the template correction, and pending human review/integration status. |
 | v0.9 | Recorded the first S08 human review (overall REVISE), component-level outcomes, approved corrections, retest results, browser limitation, and feature-branch status. |
+| v0.10 | Recorded the second S08 REVISE decision, the manual priority-review route test, actual feature-branch/main history, and latest affected test results. |
 
 ---
 

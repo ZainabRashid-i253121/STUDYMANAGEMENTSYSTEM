@@ -4,7 +4,7 @@
 
 - **Slice:** S08 — Flexible Study Schedule adjustments.
 - **Responsible member:** Person 3.
-- **Stage 4 status:** Steps 1–6 completed. The first Step 7 review decision is REVISE; its component outcomes and correction/retest cycle are recorded below. S08 is not accepted or integrated.
+- **Stage 4 status:** Steps 1–6 completed. The first and second Step 7 review decisions were REVISE; the second review's requested route test and evidence correction are recorded below and have been verified. A subsequent human review remains pending. S08 is not accepted or integrated.
 - **Requirements:** PRD FR-07 / AC-FR-07.1–07.2; FR-09 / AC-FR-09.1–09.2. Related reminder outcome: FR-14 / AC-FR-14.4.
 - **Priority:** `plan.md` v0.5 lists S08 immediately after accepted S07.
 - **Dependencies:** The plan lists S01, S04, S05, and S07. Git history and tracked implementation evidence confirm all are on `main`:
@@ -204,4 +204,33 @@ No test failed during this review correction cycle. The earlier Step 6 failures 
 - **Component decisions:** The workflow, preservation, missed-session, overlap, and Reminder components remain accepted by the reviewer. The equal-priority coverage and documentation corrections were requested and completed. Architecture §6.5 raw-connection concern was revised by moving transaction ownership behind Data Access; Schedule no longer imports or receives a database connection.
 - **Browser:** Visual browser walkthrough remains unverified and is accepted as a documented limitation. Flask test-client route coverage is not represented as a visible-browser walkthrough.
 - **Integration:** Commits `bfb1787` (`Verify S08 implementation`) and `6af3a68` (`SO8 First Human Validation`) are pushed to `person3-s08-implementation`; S08 is not integrated into `main`.
-- **Second human-review decision:** Pending from Person 3. This review preparation does not record an Accept, Revise, or Reject decision.
+- **Second human-review decision:** The team decision was REVISE. Its two requested corrections are recorded below. A subsequent human-review decision is pending.
+
+## Stage 4 Step 7 — Second review REVISE corrections — 2026-11-29
+
+### Review direction and Git-history reconciliation
+
+- **Decision:** The team's second S08 review decision was REVISE. Previously accepted proposal/confirmation, session-preservation, missed-session, overlap, Reminder, browser-limitation, and feature-branch-separation components remain accepted. No S08 acceptance is claimed.
+- The review prompt identified `6af3a68` as the latest pushed feature-branch commit. The actual repository history at this review shows `bc4c909` (`S08 Second Human Validation`) as `HEAD` and as the `origin/person3-s08-implementation` tip; `6af3a68` is its parent, and `bfb1787` is an earlier ancestor. Local `main` and `origin/main` remain at `2b91bc4`. The feature branch is pushed but S08 is not integrated into `main`.
+- Historical Step 6/first-review references to `bfb1787` describe the then-current branch state. The current integration status below records the actual latest branch tip so those historical entries are not mistaken for current status.
+
+### Requested correction: manual priority-review route test
+
+- Added `test_manual_schedule_review_uses_updated_task_priority` in `tests/test_s08_schedule_adjustments.py` following the existing Flask test-client and CSRF conventions.
+- The test verifies the task begins at Low priority while another is Medium, updates the first task's deadline so it becomes High, confirms no proposal was created automatically, then posts to `/schedule/adjustments/propose`. The resulting proposal gives the only available slot to the newly High-priority task and leaves the Medium-priority task unchanged.
+
+### Commands and actual results
+
+Commands were run from `study_management_scaffold` using the project-local `.venv` Python 3.14.10. Elevated execution was needed because the base Python executable was denied in the normal sandbox.
+
+- Focused route test: `& '.venv\Scripts\python.exe' -m pytest -q tests/test_s08_schedule_adjustments.py -k manual_schedule_review_uses_updated_task_priority` — **1 passed, 15 deselected in 1.07s**.
+- Affected test set: `& '.venv\Scripts\python.exe' -m pytest -q tests/test_s08_schedule_adjustments.py tests/test_database.py tests/test_events.py tests/test_module_interfaces.py tests/test_s04_deadline_management.py tests/test_s05_priority.py tests/test_s07_schedule.py tests/test_s09_reminders.py tests/test_s09_routes.py` — the first invocation's tool output ended before the final summary was captured, so the same command was rerun; the captured final result was **107 passed in 29.92s**.
+- `git diff --check` — **passed** after the evidence and plan updates (no whitespace errors; Git reported only LF-to-CRLF working-copy warnings).
+
+No test failure occurred in this correction cycle. The 106-test result from the preceding review remains recorded above; the final affected run now includes the added manual-review route case.
+
+### Current status
+
+- **Overall decision:** REVISE, as supplied by the team. The requested commit-history record and route-test coverage are addressed; a subsequent human review is still required.
+- **Visual browser:** Not performed; the previously accepted visual-verification limitation remains documented. The Flask test-client route test is not described as a visible-browser walkthrough.
+- **Integration:** Current pushed feature-branch tip is `bc4c909` (`S08 Second Human Validation`) on `person3-s08-implementation`; `6af3a68` and `bfb1787` are earlier commits in its history. `main` remains at `2b91bc4`; S08 is not integrated.

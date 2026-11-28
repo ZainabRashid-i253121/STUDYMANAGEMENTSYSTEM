@@ -322,6 +322,62 @@ def test_availability_update_route_shows_proposal_and_requires_confirmation(test
     )
 
 
+def test_manual_schedule_review_uses_updated_task_priority(test_db, user_id):
+    from app import create_app
+
+    now = datetime.now().replace(hour=8, minute=0, second=0, microsecond=0)
+    available_date = now.date() + timedelta(days=1)
+    set_availability(user_id, available_date.weekday(), "09:00", "10:00")
+    session_date = (available_date + timedelta(days=7)).isoformat()
+    reprioritized_task, reprioritized_session = _task_and_session(
+        user_id, session_date, deadline=_future_date(now, 8)
+    )
+    other_task, other_session = _task_and_session(
+        user_id, session_date, deadline=_future_date(now, 4), start="16:00", end="17:00"
+    )
+
+    initial_priorities = {
+        task["id"]: task["priority"]
+        for task in prioritize_tasks(user_id, as_of=now.date(), tasks=list_tasks(user_id))
+    }
+    assert initial_priorities[reprioritized_task] == "Low"
+    assert initial_priorities[other_task] == "Medium"
+
+    app = create_app({"TESTING": True, "SECRET_KEY": "s08-priority-route-secret"})
+    client = app.test_client()
+    with client.session_transaction() as session:
+        session["user_id"] = user_id
+    assert client.get("/schedule").status_code == 200
+    with client.session_transaction() as session:
+        token = session["_csrf_token"]
+
+    update_task_deadline(
+        user_id, reprioritized_task, f"{_future_date(now, 1)}T23:59:00+00:00"
+    )
+    updated_priorities = {
+        task["id"]: task["priority"]
+        for task in prioritize_tasks(user_id, as_of=now.date(), tasks=list_tasks(user_id))
+    }
+    assert updated_priorities[reprioritized_task] == "High"
+    assert updated_priorities[other_task] == "Medium"
+    assert list_schedule_adjustments(user_id) == []
+
+    response = client.post(
+        "/schedule/adjustments/propose", data={"csrf_token": token}
+    )
+
+    assert response.status_code == 302
+    proposals = [
+        adjustment for adjustment in list_schedule_adjustments(user_id)
+        if adjustment["status"] == "proposed"
+    ]
+    assert len(proposals) == 1
+    items = {item["id"]: item for item in proposals[0]["payload"]["items"]}
+    assert items[reprioritized_session]["result"] == "move"
+    assert items[reprioritized_session]["new_session_date"] == available_date.isoformat()
+    assert items[other_session]["result"] == "unchanged"
+
+
 def test_deadline_change_event_creates_schedule_review_proposal(test_db, user_id):
     now = datetime.now().replace(hour=8, minute=0, second=0, microsecond=0)
     available_date = now.date() + timedelta(days=1)
