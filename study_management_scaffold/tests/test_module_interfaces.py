@@ -13,6 +13,12 @@ def test_public_service_interfaces_exist():
         update_study_duration, create_reminder, list_reminders, update_reminder_status,
         stage_import, list_staged_imports, accept_staged_import])
 
+def test_schedule_delegates_adjustment_transaction_to_data_access():
+    import Schedule
+    from Data_Access.database import persist_schedule_adjustment
+    assert callable(persist_schedule_adjustment)
+    assert not hasattr(Schedule, "connection_scope")
+
 def test_task_crud_and_user_scoping(test_db, user_id):
     from Task_Management import create_task, get_task, list_tasks
     with test_db.connection_scope() as db:

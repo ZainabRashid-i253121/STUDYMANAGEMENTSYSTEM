@@ -153,6 +153,38 @@ def update_scheduled_session_time(db, user_id, session):
     return cursor.rowcount == 1
 
 
+class _ScheduleAdjustmentConflict(Exception):
+    """Signal a stale adjustment so the enclosing transaction rolls back."""
+
+
+def persist_schedule_adjustment(user_id, adjustment_id, updates, publish_event):
+    """Atomically persist confirmed session times, their events, and proposal status."""
+    try:
+        with connection_scope() as connection:
+            for session, event_payload in updates:
+                if not update_scheduled_session_time(connection, user_id, session):
+                    raise _ScheduleAdjustmentConflict
+                publish_event(
+                    "scheduled_session.rescheduled", user_id, event_payload,
+                    db=connection,
+                )
+            if not set_schedule_adjustment_status(
+                connection, user_id, adjustment_id, "applied"
+            ):
+                raise _ScheduleAdjustmentConflict
+    except _ScheduleAdjustmentConflict:
+        return False
+    return True
+
+
+def reject_schedule_adjustment(user_id, adjustment_id):
+    """Mark one user's pending adjustment as rejected."""
+    with connection_scope() as connection:
+        return set_schedule_adjustment_status(
+            connection, user_id, adjustment_id, "rejected"
+        )
+
+
 def select_pending_session_reminders(user_id, session_id):
     with connection_scope() as connection:
         rows = connection.execute(

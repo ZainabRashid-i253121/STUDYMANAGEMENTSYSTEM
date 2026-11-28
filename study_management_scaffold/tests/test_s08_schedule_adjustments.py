@@ -5,6 +5,7 @@ import Events
 import pytest
 
 from Domain_Rules import DomainRuleError
+from Priority import prioritize_tasks
 from Reminder import create_reminder, list_reminders, register_event_handlers
 from Schedule import (
     apply_schedule_adjustment,
@@ -17,7 +18,7 @@ from Schedule import (
     set_availability,
     update_availability,
 )
-from Task_Management import create_task, update_task_deadline
+from Task_Management import create_task, list_tasks, update_task_deadline
 
 
 def _future_date(now, days):
@@ -204,6 +205,33 @@ def test_adjustment_proposal_considers_priority_and_deadline(test_db, user_id):
     assert items[high_session]["new_session_date"] == available_date.isoformat()
     assert items[low_session]["task_id"] == low_task
     assert items[low_session]["result"] == "unchanged"
+
+
+def test_equal_priority_adjustment_uses_nearest_deadline_first(test_db, user_id):
+    now = datetime.now().replace(hour=8, minute=0, second=0, microsecond=0)
+    available_date = now.date() + timedelta(days=1)
+    set_availability(user_id, available_date.weekday(), "09:00", "10:00")
+    session_date = (available_date + timedelta(days=7)).isoformat()
+    nearer_task, nearer_session = _task_and_session(
+        user_id, session_date, deadline=_future_date(now, 1), start="14:00", end="15:00"
+    )
+    farther_task, farther_session = _task_and_session(
+        user_id, session_date, deadline=_future_date(now, 2), start="16:00", end="17:00"
+    )
+    priorities = {
+        task["id"]: task["priority"]
+        for task in prioritize_tasks(user_id, as_of=now.date(), tasks=list_tasks(user_id))
+    }
+    assert priorities[nearer_task] == priorities[farther_task] == "High"
+
+    proposal = propose_schedule_adjustment(user_id, now=now)
+
+    items = {item["id"]: item for item in proposal["items"]}
+    assert items[nearer_session]["task_id"] == nearer_task
+    assert items[nearer_session]["result"] == "move"
+    assert items[nearer_session]["new_session_date"] == available_date.isoformat()
+    assert items[farther_session]["task_id"] == farther_task
+    assert items[farther_session]["result"] == "unchanged"
 
 
 def test_proposal_is_rejected_as_stale_after_availability_changes(test_db, user_id):

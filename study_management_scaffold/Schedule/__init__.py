@@ -3,17 +3,16 @@ from datetime import date, datetime, time, timedelta, timezone
 
 import Events
 from Data_Access.database import (
-    connection_scope,
     create_schedule_adjustment,
     insert_availability,
     insert_study_session,
     insert_study_sessions,
+    persist_schedule_adjustment,
+    reject_schedule_adjustment as persist_rejected_adjustment,
     select_schedule_adjustment,
     select_schedule_adjustments,
     select_availability,
     select_study_sessions,
-    set_schedule_adjustment_status,
-    update_scheduled_session_time,
     update_availability as persist_availability_update,
 )
 from Domain_Rules import DomainRuleError, validate_deadline, validate_day_of_week, validate_time_range
@@ -300,33 +299,27 @@ def apply_schedule_adjustment(user_id, adjustment_id, browser_utc_offset_minutes
         raise DomainRuleError("Task deadlines or priorities changed after this proposal. Review a new proposal.")
 
     changed = [item for item in payload["items"] if item["result"] == "move"]
-    with connection_scope() as db:
-        for item in changed:
-            validate_deadline(item["new_session_date"])
-            validate_time_range(item["new_start_time"], item["new_end_time"])
-            if not update_scheduled_session_time(db, user_id, item):
-                raise DomainRuleError("A session changed while applying this proposal. Review a new proposal.")
-            local_time = datetime.combine(
-                date.fromisoformat(item["new_session_date"]), time.fromisoformat(item["new_start_time"])
-            )
-            tz = timezone(timedelta(minutes=-offset_minutes))
-            event_at = local_time.replace(tzinfo=tz).isoformat()
-            Events.publish_event(
-                "scheduled_session.rescheduled", user_id,
-                {"session_id": item["id"], "new_event_at": event_at}, db=db,
-            )
-        if not set_schedule_adjustment_status(db, user_id, adjustment_id, "applied"):
-            raise DomainRuleError("This schedule adjustment has already been resolved.")
+    updates = []
+    for item in changed:
+        validate_deadline(item["new_session_date"])
+        validate_time_range(item["new_start_time"], item["new_end_time"])
+        local_time = datetime.combine(
+            date.fromisoformat(item["new_session_date"]), time.fromisoformat(item["new_start_time"])
+        )
+        tz = timezone(timedelta(minutes=-offset_minutes))
+        event_at = local_time.replace(tzinfo=tz).isoformat()
+        updates.append((item, {"session_id": item["id"], "new_event_at": event_at}))
+    if not persist_schedule_adjustment(
+        user_id, adjustment_id, updates, Events.publish_event
+    ):
+        raise DomainRuleError("A session or proposal changed while applying this proposal. Review a new proposal.")
     return {"adjustment_id": adjustment_id, "rescheduled_session_ids": [item["id"] for item in changed]}
 
 
 def reject_schedule_adjustment(user_id, adjustment_id):
     if not user_id:
         raise DomainRuleError("An authenticated user_id is required.")
-    with connection_scope() as db:
-        if not set_schedule_adjustment_status(db, user_id, adjustment_id, "rejected"):
-            return False
-    return True
+    return persist_rejected_adjustment(user_id, adjustment_id)
 
 
 def _handle_deadline_change_for_schedule(event):

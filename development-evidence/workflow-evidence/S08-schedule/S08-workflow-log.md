@@ -4,7 +4,7 @@
 
 - **Slice:** S08 — Flexible Study Schedule adjustments.
 - **Responsible member:** Person 3.
-- **Stage 4 status:** Steps 1–6 completed. AFK was selected; the user approved the four adjustment policies; implementation and Step 6 verification are recorded below. Human review and integration remain pending.
+- **Stage 4 status:** Steps 1–6 completed. The first Step 7 review decision is REVISE; its component outcomes and correction/retest cycle are recorded below. S08 is not accepted or integrated.
 - **Requirements:** PRD FR-07 / AC-FR-07.1–07.2; FR-09 / AC-FR-09.1–09.2. Related reminder outcome: FR-14 / AC-FR-14.4.
 - **Priority:** `plan.md` v0.5 lists S08 immediately after accepted S07.
 - **Dependencies:** The plan lists S01, S04, S05, and S07. Git history and tracked implementation evidence confirm all are on `main`:
@@ -126,14 +126,14 @@ The user approved all four recommendations:
 - Added S08 proposal persistence and apply/reject service operations in Schedule/Data Access; no changes to S07 schedule creation or S10 behavior.
 - Added CSRF-protected Schedule routes and review/confirmation UI. Availability changes produce a proposal; the user action is still required to apply it.
 - Added the producer event and Reminder consumer following `docs/contracts/S08-session-rescheduled-event.md`. SQL remains in Data Access for the new operations.
-- Added 12 focused S08 test cases for confirmation and preserved fields, Reminder updates, missed-session default/explicit inclusion, overlap review, missing availability, insufficient fit, exact-slot and deadline cutoffs, priority/deadline ordering, stale proposals, and rejected proposals. These tests have not been run.
+- At the implementation handoff, 12 focused S08 test cases had been added for confirmation and preserved fields, Reminder updates, missed-session default/explicit inclusion, overlap review, missing availability, insufficient fit, exact-slot and deadline cutoffs, priority/deadline ordering, stale proposals, and rejected proposals; execution was pending Step 6 at that time. Their actual Step 6 results and later added route/event/tie-break coverage are recorded below.
 - Updated the contract, scaffold README, implementation log, and plan/history to reflect the approved policies and implementation status.
 
 ### Verification and workflow status
 
 - **Tests/checks:** The actual Step 6 commands, initial failures, corrections, and final results are recorded in the dated verification section below.
 - **Human decision:** Pending. No Accept/Revise/Reject decision has been made.
-- **Integration:** Pending human review and the later integration step; no commit or push was performed.
+- **Integration:** At Step 6, no commit or push had been performed. Commit `bfb1787` (`Verify S08 implementation`) was subsequently pushed to `person3-s08-implementation`; S08 remains unintegrated into `main`.
 - **Relevant plan:** v0.7, with preserved snapshot at `plan-history/plan-v07.md`.
 
 ## Stage 4 Step 6 — Testing and verification — 2026-11-28
@@ -166,3 +166,41 @@ The focused S08 tests include confirmation and preservation of session fields, R
 - The run does not resolve the PRD's FR-07/FR-09 consolidation question (OQ-24/OQ-25), define an availability recency policy, or change broader task-completion behavior; those remain out of scope as instructed.
 - **Human decision:** Pending. This evidence does not mark S08 accepted and does not make an Accept/Revise/Reject decision.
 - **Integration:** Pending the later human-review and integration steps. No branch switch, commit, or push was made.
+
+## Stage 4 Step 7 — First human review and approved revisions — 2026-11-28
+
+### User-recorded component decisions
+
+1. **ACCEPT:** Proposal-and-confirmation workflow, session-detail preservation, missed-session handling, overlap handling, and Reminder event behavior. The Step 6 evidence supports these behaviors.
+2. **REVISE:** Equal-priority/nearest-deadline behavior needs an isolated tie-break test.
+3. **REVIEW / REVISE if boundary is violated:** Review raw database connection passing against architecture §6. Only Data Access may communicate directly with the database.
+4. **REVISE:** Remove stale Step 6 pending statements from the scaffold README, implementation log, and event contract.
+5. **ACCEPT:** The visual browser-walkthrough limitation is an acknowledged verification gap; no visual-browser walkthrough is claimed.
+6. **ACCEPT:** Keep the feature branch separate. Commit `bfb1787` was pushed to `person3-s08-implementation`; S08 has not been integrated into `main`.
+
+**Overall human-review decision: REVISE.** This decision was supplied by Person 3. The requested corrections below are required before the next review; S08 is not accepted.
+
+### Corrections made for this review cycle
+
+- Added `test_equal_priority_adjustment_uses_nearest_deadline_first`, using two tasks in the same High priority class and a single available hour. It asserts that the nearer deadline receives the slot and the farther deadline remains unchanged.
+- Architecture §6.5 was applied strictly: Schedule previously imported `connection_scope` and passed its raw connection into Data Access updates and event publication. The SQL already lived in Data Access, but the connection itself crossed into Schedule. Moved the atomic session-update/event/proposal-status transaction behind `Data_Access.persist_schedule_adjustment`; moved rejection persistence behind a Data Access operation. Schedule now validates and constructs event payloads, then calls Data Access with the updates and existing Events publisher. Event publication remains inside the Data Access transaction; Schedule no longer imports or holds a database connection.
+- Updated the scaffold README, implementation log, and event contract to reflect that Step 6 ran and the first Step 7 decision is REVISE. These records retain the browser verification limitation and do not claim acceptance.
+- Updated this log with the user-recorded component decisions, overall REVISE, feature-branch push, and non-integration into `main`.
+
+### Retest results
+
+Commands were run from `study_management_scaffold` with the project-local `.venv` Python 3.14.10. Elevated execution was required because the base Python executable was denied in the normal sandbox.
+
+- Focused tie-break command: `& '.venv\Scripts\python.exe' -m pytest -q tests/test_s08_schedule_adjustments.py -k equal_priority_adjustment_uses_nearest_deadline_first` — **1 passed, 14 deselected in 0.50s**. The test asserts both tasks have `High` priority before verifying the nearer-deadline task receives the only available slot.
+- Affected S08 and integration/boundary command: `& '.venv\Scripts\python.exe' -m pytest -q tests/test_s08_schedule_adjustments.py tests/test_database.py tests/test_events.py tests/test_module_interfaces.py tests/test_s04_deadline_management.py tests/test_s07_schedule.py tests/test_s09_reminders.py tests/test_s09_routes.py` — **98 passed in 26.91s**. This included the new Data Access boundary interface check and all 15 S08 cases.
+- Expanded priority-dependent regression command: `& '.venv\Scripts\python.exe' -m pytest -q tests/test_s08_schedule_adjustments.py tests/test_database.py tests/test_events.py tests/test_module_interfaces.py tests/test_s04_deadline_management.py tests/test_s05_priority.py tests/test_s07_schedule.py tests/test_s09_reminders.py tests/test_s09_routes.py` — **106 passed in 28.50s**. This added the S05 priority suite because the new tie-break test depends on priority classification.
+- `git diff --check` — **passed** after the code and documentation changes (no whitespace errors; Git reported only LF-to-CRLF working-copy warnings).
+
+No test failed during this review correction cycle. The earlier Step 6 failures and fixes remain recorded in the Step 6 section above.
+
+### Current review and integration status
+
+- **Overall human decision:** REVISE, as supplied by Person 3. The requested corrections are implemented and the focused/expanded affected tests pass; a second human review is still required.
+- **Component decisions:** The workflow, preservation, missed-session, overlap, and Reminder components remain accepted by the reviewer. The equal-priority coverage and documentation corrections were requested and completed. Architecture §6.5 raw-connection concern was revised by moving transaction ownership behind Data Access; Schedule no longer imports or receives a database connection.
+- **Browser:** Visual browser walkthrough remains unverified and is accepted as a documented limitation. Flask test-client route coverage is not represented as a visible-browser walkthrough.
+- **Integration:** Commit `bfb1787` remains pushed to `person3-s08-implementation`; S08 is not integrated into `main`.
