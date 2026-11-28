@@ -104,13 +104,20 @@ Actual result: **64 passed in 17.72 seconds**. This covers S07 duration persiste
 ## Repository status correction — 2026-11-28
 
 - The follow-up described above was subsequently committed on `main` as `92b4a2b` (`Corrections and updatation`) and pushed to `origin/main`. At that point, `main` and `origin/main` were synchronized at that commit. A subsequent evidence-status correction was committed as `3ed1943` on `main`. The existing untracked assignment documents and `cls` were left untouched.
-- The visible browser walkthrough limitation remains: the browser bridge was unavailable. The local HTTP route walkthrough succeeded, but it was not a visual browser demonstration. S07 remains at REVISE pending the user's final human-review decision.
+- The visible browser walkthrough limitation remains: the browser bridge was unavailable. The local HTTP route walkthrough succeeded, but it was not a visual browser demonstration. At that point, S07 remained at REVISE pending the user's final human-review decision.
 
 ## S07 plan and status update — 2026-11-28
 
 - **Plan history:** No root `plan.md` existed in the checked-out project. Created current `plan.md` and preserved the prior baseline by creating `plan-history/plan-v04.md` from `plan-history/plan-v03.md`; v0.1–v0.3 remain unchanged.
 - **Plan update:** v0.4 records the approved S07 scheduling rules, implementation/verification evidence, and current status. The scheduling rules are scoped to S07; unresolved adjustment behavior remains S08 scope.
-- **Human review:** The latest recorded human decision is **REVISE**. No later final Accept/Reject decision has been supplied. S07 remains unaccepted pending the user's final decision.
+- **Human review at completion of that update:** The latest recorded human decision was **REVISE**. No later final Accept/Reject decision had then been supplied; S07 remained unaccepted at that point.
 - **Integration:** S07 implementation and revision commits (`f462f72`, `ad3e97a`, `3fafdee`, `92b4a2b`) are already present on `main`. No implementation or repeat integration was performed for this documentation update. Repository presence on `main` does not change the human acceptance status.
 - **Verification/evidence:** Existing test results remain as recorded above; tests were not rerun. The local HTTP walkthrough succeeded, while visible browser verification remains unavailable and unverified.
 - **Documentation check:** The v0.4 current plan and preserved snapshot match. The first staged diff check flagged trailing whitespace in four updated plan metadata lines; the lines were reformatted as separate Markdown paragraphs. Subsequent `git diff --cached --check` and `git diff --check` passed. No tests were rerun.
+
+## Final human review and acceptance — 2026-11-28
+
+- **Human decision:** Person 3's final decision is **ACCEPT**, superseding the earlier REVISE decision recorded above.
+- **Acceptance reason:** The S07 revisions addressed the review findings: Schedule persistence now uses Data Access operations; the Undetermined-priority, one-minute-estimate, and deadline-cutoff cases have recorded passing test evidence; the S07 validation documentation was corrected; and the application's availability creation/update, schedule generation, and schedule viewing routes were exercised successfully over HTTP. This evidence was sufficient for the user's final acceptance. The visual browser walkthrough limitation remains disclosed.
+- **Final integration status:** S07 implementation is already present on `main` in commits `f462f72`, `ad3e97a`, `3fafdee`, and `92b4a2b`. No code integration was repeated after acceptance. The accepted plan and evidence update is recorded as v0.5 in `plan.md` and `plan-history/plan-v05.md`.
+- **Verification:** Previously recorded tests and results are unchanged; no tests were rerun for this acceptance/documentation update. Visual browser verification remains unavailable; the HTTP route walkthrough is the available application walkthrough evidence.

@@ -4,9 +4,9 @@
 
 **Stage:** 4 — Slice-by-slice implementation
 
-**Plan version:** v0.4 — S07 implementation and review status update from v0.3
+**Plan version:** v0.5 — S07 final human acceptance and integration status update from v0.4
 
-**Status:** S07 implementation and verification are recorded; latest human decision is REVISE and the user's final decision is pending. Other slice statuses are unchanged.
+**Status:** S07 is accepted and already present on `main`; other slice statuses are unchanged.
 **Planning basis:** `final-prd.md` (PRD v1.2), `architecture.md`, `AGENTS.md`, and ADR-001 to ADR-006.
 
 > This plan groups the original 27 proposed slices into 12 broader vertical slices. It does not approve unresolved requirements or proposed ADR decisions. Testing and final verification are a separate Stage 5 activity, not an implementation slice.
@@ -279,7 +279,7 @@ The following matters must be resolved by the group before implementing the affe
 
 **Dependencies / gates:** S01, S02, S03, S05; G-07, G-08, G-14, OI-06, OI-09.
 
-**S07 implementation and review status (2026-11-28):** Implemented and present on `main` in commits `f462f72`, `ad3e97a`, `3fafdee`, and `92b4a2b`. Schedule persistence uses Data Access interfaces; scheduling decisions remain in Schedule. Recorded verification includes an earlier 65-test run and the post-correction targeted run of `tests/test_s07_schedule.py`, `tests/test_database.py`, and `tests/test_module_interfaces.py` (**38 passed in 10.88 seconds**), plus `git diff --check`. A local HTTP route walkthrough verified availability creation/update, generation, and schedule viewing; the visible browser bridge was unavailable, so visual browser verification remains incomplete. The latest recorded human decision is **REVISE**; final human decision is pending. S07 is not marked accepted. The implementation is already on `main`; no further code integration is required for this documentation update.
+**S07 implementation, review, and integration status (2026-11-28):** Implemented and present on `main` in commits `f462f72`, `ad3e97a`, `3fafdee`, and `92b4a2b`. Schedule persistence uses Data Access interfaces; scheduling decisions remain in Schedule. Recorded verification includes an earlier 65-test run and the post-correction targeted run of `tests/test_s07_schedule.py`, `tests/test_database.py`, and `tests/test_module_interfaces.py` (**38 passed in 10.88 seconds**), plus `git diff --check`. A local HTTP route walkthrough verified availability creation/update, generation, and schedule viewing; the visible browser bridge was unavailable, so visual browser verification remains incomplete. **Final human decision: ACCEPT.** Acceptance reason: the reviewed S07 behavior and approved scheduling rules are supported by the recorded functional and boundary-test results; the architecture boundary correction is in place; and the application routes for availability, generation, and schedule viewing were exercised. The unavailable visual browser walkthrough is retained as a known verification limitation. The implementation is already integrated on `main`; no repeat integration was performed for this decision or documentation update.
 
 ### S08 — Flexible Study Schedule adjustments
 
@@ -565,6 +565,7 @@ Preserve meaningful versions in Git history or as separate versioned files (for 
 | v0.2 | Consolidated implementation plan containing 12 slices; testing and final validation moved to a separate Stage 5 phase. |
 | v0.3 | Recorded S04 decisions, accepted ADR-006 ownership, AFK execution choice, timestamp data contract, and S04 implementation/review status. |
 | v0.4 | Recorded the approved S07 creation rules, implementation and verification status, REVISE decision, pending final human decision, and existing presence on `main`. |
+| v0.5 | Recorded Person 3's final ACCEPT decision and reason, confirmed S07's existing integration on `main`, and retained the visual browser verification limitation. |
 
 ---
 
