@@ -4,7 +4,7 @@
 
 - **Slice:** S10 — Study Timer and Recorded Study Time.
 - **Responsible member:** Person 3.
-- **Stage 4 status:** Steps 1–5 completed. Step 4 selected AFK; Step 5 implementation is recorded below. Step 6 verification and human review are pending.
+- **Stage 4 status:** Steps 1–8 completed. Step 4 selected AFK; Step 5 implementation, Step 6 verification, Step 7 review decisions, and Step 8 integration are recorded below. Step 9 context update is in progress.
 - **Plan position:** S10 is item 10 in `plan.md`'s implementation order, after S09 and before S11. Its outcome is to time study activity for a selected task, pause/resume, save completed Recorded Study Sessions with duration and date, and show total recorded study time per task.
 - **Requirements:** PRD FR-15 / AC-FR-15.1–AC-FR-15.8; BR-07; EC-20–EC-24. The PRD says FR-15 originated in v1.1 and remains pending human validation unless the group changes its status.
 - **Slice scope from `plan.md` S10:** start/pause/resume/stop a Study Timer for a selected task; save completed timed sessions with duration and date; display per-task total recorded study time; support concurrent timers for different tasks under resolved OQ-44; recover state/elapsed time after interruption under resolved OQ-45; leave priority and deadlines unchanged. Recorded Study Sessions remain distinct from Scheduled Study Sessions.
@@ -105,11 +105,58 @@ The relevant PRD open-question/edge-case text and S10 plan/gate references were 
 - **Task selection:** The dashboard exposes timers on existing tasks returned by Task Management. No manual task creation is enabled and no import route was added. If the user has no accepted task records, the existing app cannot demonstrate task selection until the approved import path supplies them.
 - **Iteration/correction evidence:** Initial implementation added the timer tables to the shared schema. During review, table creation was moved to a post-task-migration initializer so the new composite task foreign keys are created after legacy task-table migration. A code read found and corrected a missing `DomainRuleError` import before testing. Focused S10 tests were authored for lifecycle, paused-time exclusion, recovery, different-task concurrency, completion recording/retention, cross-midnight date, ownership, invalid transitions/date, recovery failure preservation, priority/deadline preservation, and dashboard routes. These tests have not been run.
 - **Files changed for Step 5:** `PRD.md`; `plan.md`; `plan-history/README.md`; new `plan-history/plan-v12.md`; `study_management_scaffold/Data_Access/database.py`; `study_management_scaffold/Domain_Rules/__init__.py`; `study_management_scaffold/Task_Management/__init__.py`; `study_management_scaffold/app.py`; `study_management_scaffold/templates/base.html`; `study_management_scaffold/templates/dashboard.html`; new `study_management_scaffold/static/study_timer.js`; new `study_management_scaffold/tests/test_s10_timer.py`; and this workflow log.
-- **Verification status:** No tests or checks were run, as requested. Step 6 has not begun. No test is reported as passing.
+- **Verification status at the end of Step 5:** No tests or checks had been run at that point, as requested. Step 6 results are recorded below.
 
 ### Remaining limitations for Step 6 / human review
 
 - The approved policy covers completion while a timer is running. A paused timer whose task becomes Completed is left paused; whether it may later resume or should instead be recorded/stopped needs review before claiming that edge case is specified.
 - The PRD's same-task concurrent-timer behavior remains unspecified. S10's acceptance evidence is limited to simultaneous timers for different tasks.
 - The user-facing task import route is absent and manual task creation remains disabled. S10 can operate on existing user-owned Task Management tasks, but a full user walkthrough requires task data supplied through the approved import path.
-- Browser visual walkthrough and all tests/checks remain for later verification; no Step 6 activity occurred.
+- Browser visual walkthrough remains for human review; Step 6 automated results are recorded below.
+
+## Step 6 — Run Checks
+
+- **Assignment instructions:** Read all three D4 instruction files before verification: `Final Project Deliverable (D4) (1).docx`, `Instructions-D4.docx`, and `Testing_Instructions_and_Quality_Gates-D4.docx`. Verification followed the S10 test plan and covered core timer behavior, important negative cases, and affected regressions; no unrelated tests were added.
+- **Environment:** Used the existing project virtual environment (`study_management_scaffold/.venv`, Python 3.14.10, pytest 9.2.0). The Python launcher was not available on `PATH`; the project virtual-environment interpreter was used.
+- **Focused S10 test command:** `& .\.venv\Scripts\python.exe -m pytest tests/test_s10_timer.py -q`
+- **Focused S10 result:** **13 passed in 3.38s.**
+- **Affected regression command:** `& .\.venv\Scripts\python.exe -m pytest tests/test_database.py tests/test_domain_rules.py tests/test_module_interfaces.py tests/test_s03_dashboard.py tests/test_events.py tests/test_s05_priority.py tests/test_s07_schedule.py tests/test_s08_schedule_adjustments.py tests/test_s09_reminders.py tests/test_s09_routes.py -q --tb=short`
+- **Affected regression result:** **183 passed in 36.47s.** This covers shared persistence, domain rules, interfaces, dashboard/task completion events, priority, S07/S08 scheduling, and S09 reminder behavior.
+- **Whitespace check:** `git diff --check c52922b..64567c7` — **passed** (no output/errors). This checks the S10 implementation change range.
+- **Failures and corrections:** No test or check failed. No implementation correction or test retest was needed.
+- **Other changes:** No tests were added or modified during Step 6. Only this evidence log was updated with the actual verification results.
+- **Step 6 outcome at that time:** Required S10 automated checks completed successfully. Human review had not started at the close of Step 6.
+- **Remaining limits for review:** A paused timer whose task becomes Completed and same-task concurrent timers remain unspecified; no new behavior was inferred. The user-facing task import route is unavailable, so a complete task-selection walkthrough cannot be performed from the current app. No visible-browser walkthrough was performed as part of Step 6.
+
+## Step 7 — First Human Review
+
+- **Team decision:** REVISE.
+- **Reason:** The review found that Task Management opened/passed database connections for timer and completion transactions despite Architecture §6 assigning database communication and transaction management to Data Access. It also found that focused tests did not cover resuming an already-running timer or stopping when no active timer exists.
+- **Required corrections:** Keep connection and transaction handling in Data Access while leaving timer behavior in Task Management; add only the two specified focused tests. No behavior or scope expansion was requested.
+- **Other reviewed behavior:** The team's previously accepted component behaviors remain accepted; the overall slice remains REVISE pending these corrections and a new human review.
+
+### Step 7 Revision — Corrections and Verification
+
+- **Architecture correction:** Completed. Data Access now owns connection creation, transaction entry/commit/rollback/close, and the internal SQL operations. Task Management calls controlled Data Access interfaces and contains no `connection_scope` or SQL `execute` calls. Its timer rules stay in Task Management. Task-completion and deadline-change events use the controlled transaction interface so their existing atomic behavior is retained.
+- **Focused tests requested:** Added exactly two tests: resuming a running timer raises `DomainRuleError` and leaves it running without recording a session; stopping when no timer is active returns `None` and creates no session.
+- **First test attempt and correction:** `& .\\.venv\\Scripts\\python.exe -m pytest tests/test_s10_timer.py tests/test_module_interfaces.py tests/test_database.py tests/test_events.py tests/test_s03_dashboard.py tests/test_s04_deadline_management.py tests/test_s05_priority.py tests/test_s07_schedule.py tests/test_s08_schedule_adjustments.py tests/test_s09_reminders.py tests/test_s09_routes.py -q --tb=short` — failed in the new no-active-timer test after 8 passed tests. The test's mocked clock had one value, but the subsequent empty-timer listing also reads the clock. The fixture was corrected to provide that second timestamp. No implementation failure was found.
+- **Focused S10 retest:** `& .\\.venv\\Scripts\\python.exe -m pytest tests/test_s10_timer.py -q --tb=short` — **15 passed in 3.76s**.
+- **Affected regressions, batch 1:** `& .\\.venv\\Scripts\\python.exe -m pytest tests/test_module_interfaces.py tests/test_database.py tests/test_events.py tests/test_s03_dashboard.py tests/test_s04_deadline_management.py -q --tb=short` — **61 passed in 18.45s**.
+- **Affected regressions, batch 2:** `& .\\.venv\\Scripts\\python.exe -m pytest tests/test_s05_priority.py tests/test_s07_schedule.py tests/test_s08_schedule_adjustments.py tests/test_s09_reminders.py tests/test_s09_routes.py -q --tb=short` — **68 passed in 22.60s**.
+- **Affected regression, batch 3:** `& .\\.venv\\Scripts\\python.exe -m pytest tests/test_cleanup_routes.py -q --tb=short` — **11 passed in 7.96s**.
+- **Boundary check:** `rg -n 'connection_scope|\\.execute\\(' study_management_scaffold/Task_Management/__init__.py` — no matches; Task Management no longer opens connections or executes SQL directly.
+- **Whitespace check:** `git diff --check` — passed after the implementation and test edits.
+- **Incomplete invocation:** One combined regression invocation ended before pytest printed a completion summary; it is not counted as a result. The complete smaller batches above provide the regression evidence.
+- **Correction/retest outcome:** The test-fixture correction was followed by the passing focused S10 suite and all three passing affected regression batches. No product behavior was changed beyond routing persistence through Data Access.
+- **Overall Step 7 status:** The first team decision remains REVISE. The requested corrections are implemented and verified; final human review and decision are pending. No ACCEPT decision has been made or recorded.
+
+### Step 7 — Final Human Review
+
+- **Team decision:** ACCEPT.
+- **Reason and evidence:** The team accepted the previously reviewed S10 behaviors and the two requested revisions. Task Management now delegates persistence and transaction ownership to Data Access; its boundary scan is clean. The two added negative transition tests pass. The revised focused suite passed 15 tests, and the affected regression batches passed 140 tests total. `git diff --check` passed. The earlier visual-browser limitation remains documented and was accepted as a known verification limitation.
+- **Scope and limits:** No accepted behavior was changed beyond the Data Access boundary correction. A paused timer on task completion and same-task concurrency remain unspecified. The visible-browser walkthrough remains unperformed, and the user-facing task import path remains unavailable.
+
+## Step 8 — Integration
+
+- S10 implementation commit `64567c7` was already an ancestor of current local `main` at `590f8db` before this review. The approved revisions were applied directly to the existing `main` checkout; no branch merge, cherry-pick, or Git synchronization was needed.
+- The accepted corrections are being recorded in a new local `main` commit. Its hash and the final Step 9 plan version are added after that commit is created.

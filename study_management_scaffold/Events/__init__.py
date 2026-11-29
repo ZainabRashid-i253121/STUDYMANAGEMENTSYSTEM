@@ -46,14 +46,19 @@ def clear_handlers():
 def publish_event(event_type, user_id, payload=None, *, db=None):
     """Record a new pending event and return its unique event_id.
 
-    Pass the caller's open connection as ``db`` to publish in the same
-    transaction as the state change.
+    Pass a Data Access transaction interface as ``db`` to publish in the
+    same managed transaction as the state change. Legacy callers may pass an
+    open connection until their existing boundary is revised.
     """
     if not event_type or not user_id:
         raise ValueError("event_type and user_id are required.")
     event_id = uuid.uuid4().hex
     if db is not None:
-        event_store.insert_event(db, event_id, event_type, user_id, payload or {})
+        insert_event = getattr(db, "insert_event", None)
+        if callable(insert_event):
+            insert_event(event_id, event_type, user_id, payload or {})
+        else:
+            event_store.insert_event(db, event_id, event_type, user_id, payload or {})
     else:
         with connection_scope() as own_db:
             event_store.insert_event(own_db, event_id, event_type, user_id, payload or {})

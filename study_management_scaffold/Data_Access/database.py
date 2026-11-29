@@ -39,6 +39,172 @@ def _connection_scope(connection=None):
             yield opened
 
 
+class _DataAccessTransaction:
+    """Controlled persistence operations bound to one Data Access transaction."""
+
+    def __init__(self, connection):
+        self.__connection = connection
+
+    def select_active_study_timer(self, user_id, timer_id):
+        return select_active_study_timer(
+            user_id, timer_id, connection=self.__connection
+        )
+
+    def select_task(self, user_id, task_id):
+        return select_task(user_id, task_id, connection=self.__connection)
+
+    def select_task_deadline(self, user_id, task_id):
+        return select_task_deadline(user_id, task_id, connection=self.__connection)
+
+    def update_task_deadline(self, user_id, task_id, deadline, deadline_at):
+        return update_task_deadline(
+            self.__connection, user_id, task_id, deadline, deadline_at
+        )
+
+    def select_tasks_for_conflict(self, user_id):
+        return select_tasks_for_conflict(user_id, connection=self.__connection)
+
+    def select_running_study_timers_for_task(self, user_id, task_id):
+        return select_running_study_timers_for_task(
+            user_id, task_id, connection=self.__connection
+        )
+
+    def update_active_study_timer(
+        self, user_id, timer_id, *, expected_status, status, elapsed_ms,
+        running_since_utc,
+    ):
+        return update_active_study_timer(
+            self.__connection, user_id, timer_id,
+            expected_status=expected_status, status=status,
+            elapsed_ms=elapsed_ms, running_since_utc=running_since_utc,
+        )
+
+    def delete_active_study_timer(self, user_id, timer_id, *, expected_status=None):
+        return delete_active_study_timer(
+            self.__connection, user_id, timer_id, expected_status=expected_status
+        )
+
+    def insert_recorded_study_session(
+        self, user_id, task_id, session_date, duration_ms,
+        started_at_utc, stopped_at_utc,
+    ):
+        return insert_recorded_study_session(
+            self.__connection, user_id, task_id, session_date, duration_ms,
+            started_at_utc, stopped_at_utc,
+        )
+
+    def select_task_status(self, user_id, task_id):
+        return select_task_status(user_id, task_id, connection=self.__connection)
+
+    def update_task_status(self, user_id, task_id, status, completed_at):
+        return update_task_status(
+            self.__connection, user_id, task_id, status, completed_at
+        )
+
+    def insert_event(self, event_id, event_type, user_id, payload):
+        from Data_Access import event_store
+
+        event_store.insert_event(
+            self.__connection, event_id, event_type, user_id, payload
+        )
+
+
+def run_in_transaction(operation):
+    """Run controlled Data Access operations in one managed transaction."""
+    with connection_scope() as connection:
+        return operation(_DataAccessTransaction(connection))
+
+
+def insert_task(user_id, title, course, deadline, deadline_at, source_import_id):
+    with connection_scope() as db:
+        cursor = db.execute(
+            "INSERT INTO tasks (user_id, title, course, deadline, deadline_at, source_import_id) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (user_id, title, course, deadline, deadline_at, source_import_id),
+        )
+        return cursor.lastrowid
+
+
+def select_task_id_by_source_import(user_id, source_import_id):
+    with connection_scope() as db:
+        row = db.execute(
+            "SELECT id FROM tasks WHERE user_id = ? AND source_import_id = ?",
+            (user_id, source_import_id),
+        ).fetchone()
+    return row["id"] if row else None
+
+
+def select_task(user_id, task_id, *, connection=None):
+    with _connection_scope(connection) as db:
+        row = db.execute(
+            "SELECT id, user_id, title, course, deadline, deadline_at, "
+            "study_duration_minutes, status, completed_at, created_at "
+            "FROM tasks WHERE id = ? AND user_id = ?", (task_id, user_id)
+        ).fetchone()
+    return dict(row) if row else None
+
+
+def select_tasks(user_id, status=None):
+    sql = (
+        "SELECT id, user_id, title, course, deadline, deadline_at, "
+        "study_duration_minutes, status, completed_at, created_at "
+        "FROM tasks WHERE user_id = ?"
+    )
+    params = [user_id]
+    if status is not None:
+        sql += " AND status = ?"
+        params.append(status)
+    sql += " ORDER BY deadline IS NULL, deadline, id"
+    with connection_scope() as db:
+        rows = db.execute(sql, params).fetchall()
+    return [dict(row) for row in rows]
+
+
+def select_tasks_for_conflict(user_id, *, connection=None):
+    with _connection_scope(connection) as db:
+        rows = db.execute(
+            "SELECT id, deadline_at FROM tasks WHERE user_id = ?", (user_id,)
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def select_task_deadline(user_id, task_id, *, connection=None):
+    with _connection_scope(connection) as db:
+        row = db.execute(
+            "SELECT deadline, deadline_at FROM tasks WHERE id = ? AND user_id = ?",
+            (task_id, user_id),
+        ).fetchone()
+    return dict(row) if row else None
+
+
+def update_task_deadline(connection, user_id, task_id, deadline, deadline_at):
+    cursor = connection.execute(
+        "UPDATE tasks SET deadline = ?, deadline_at = ? WHERE id = ? AND user_id = ?",
+        (deadline, deadline_at, task_id, user_id),
+    )
+    return cursor.rowcount == 1
+
+
+def update_study_duration(user_id, task_id, duration):
+    with connection_scope() as db:
+        cursor = db.execute(
+            "UPDATE tasks SET study_duration_minutes = ? WHERE id = ? AND user_id = ?",
+            (duration, task_id, user_id),
+        )
+    return cursor.rowcount == 1
+
+
+def select_completion_summary(user_id):
+    with connection_scope() as db:
+        row = db.execute(
+            "SELECT COUNT(*) AS total, "
+            "SUM(CASE WHEN status = 'incomplete' THEN 1 ELSE 0 END) AS incomplete, "
+            "SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) AS completed "
+            "FROM tasks WHERE user_id = ?", (user_id,),
+        ).fetchone()
+    return dict(row)
+
+
 def insert_active_study_timer(user_id, task_id, started_at_utc, started_local_date):
     """Create a Task Management-owned active timer for an owned task."""
     with connection_scope() as db:

@@ -187,6 +187,36 @@ def test_invalid_timer_action_does_not_change_saved_state(test_db, user_id, monk
     assert list_recorded_study_sessions(user_id) == []
 
 
+def test_resuming_running_timer_is_rejected_without_changing_its_state(
+    test_db, user_id, monkeypatch
+):
+    task_id = create_task(user_id, "Already running")
+    start = datetime(2026, 11, 29, 13, 30, tzinfo=timezone.utc)
+    _clock(monkeypatch, start, start + timedelta(seconds=2), start + timedelta(seconds=3))
+    timer_id = start_study_timer(user_id, task_id, "2026-11-29")
+
+    with pytest.raises(DomainRuleError):
+        resume_study_timer(user_id, timer_id)
+
+    timer = list_active_study_timers(user_id)[0]
+    assert timer["id"] == timer_id
+    assert timer["status"] == "running"
+    assert timer["elapsed_ms"] == 3_000
+    assert list_recorded_study_sessions(user_id) == []
+
+
+def test_stopping_without_an_active_timer_does_not_record_a_session(
+    test_db, user_id, monkeypatch
+):
+    task_id = create_task(user_id, "No active timer")
+    stopped_at = datetime(2026, 11, 29, 14, tzinfo=timezone.utc)
+    _clock(monkeypatch, stopped_at, stopped_at + timedelta(seconds=1))
+
+    assert stop_study_timer(user_id, 999_999) is None
+    assert list_recorded_study_sessions(user_id, task_id) == []
+    assert list_active_study_timers(user_id) == []
+
+
 @pytest.mark.parametrize("value", [None, "", "2026-02-30", "11/29/2026"])
 def test_invalid_browser_local_start_date_is_rejected(value):
     with pytest.raises(DomainRuleError):
