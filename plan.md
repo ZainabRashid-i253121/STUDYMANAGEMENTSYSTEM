@@ -4,10 +4,10 @@
 
 **Stage:** 4 — Slice-by-slice implementation
 
-**Plan version:** v0.12 — S10 approved timer policies and Step 5 implementation from v0.11
+**Plan version:** v0.13 — S10 final ACCEPT, completed verification, and local-main integration
 
 **Status:** S07 and S08 are accepted and present on local `main`. S08's final Step 7 decision was ACCEPT and Step 8 integration completed through merge commit `6aa31c3`. The integration has not been pushed to `origin/main`.
-**S10 status:** Steps 1–5 are in progress; AFK implementation is recorded in the S10 Workflow Evidence Log. Step 6 verification and human review are pending.
+**S10 status:** Stage 4 is complete. The team recorded ACCEPT after Step 7 revisions; Step 6 verification and the review evidence are recorded in the S10 Workflow Evidence Log. The implementation and approved revisions are integrated into local `main` through commit `0f5fa41`; no push was performed. PRD FR-15's validation status remains as recorded in the PRD.
 **Planning basis:** `final-prd.md` (PRD v1.2), `architecture.md`, `AGENTS.md`, and ADR-001 to ADR-006.
 
 > This plan groups the original 27 proposed slices into 12 broader vertical slices. It does not approve unresolved requirements or proposed ADR decisions. Testing and final verification are a separate Stage 5 activity, not an implementation slice.
@@ -366,6 +366,8 @@ The following matters must be resolved by the group before implementing the affe
 
 **Dependencies / gates:** S01, S02, S03; G-08, G-10, G-14, OI-01. S10's approved running-timer completion, recovery, and cross-midnight date behavior are recorded above. Same-task concurrency and completion while paused remain unspecified and must not gain extra behavior. The existing user-facing task-source limitation remains; S10 uses existing Task Management records only.
 
+**Slice status:** Accepted after the Step 7 REVISE corrections. Step 6 verification passed (15 focused S10 tests and 140 affected regression tests across the recorded batches). The corrected Task Management-to-Data Access boundary is integrated into local `main` in commit `0f5fa41`; see the S10 Workflow Evidence Log for the full command results and known limitations.
+
 ### S11 — Explicit deletion of tasks and Scheduled Study Sessions
 
 **Outcome:** The user can explicitly delete an academic task or a Scheduled Study Session. The owning module performs the deletion and notifies Reminder so associated pending reminders are cancelled.
@@ -585,6 +587,8 @@ Preserve meaningful versions in Git history or as separate versioned files (for 
 | v0.9 | Recorded the first S08 human review (overall REVISE), component-level outcomes, approved corrections, retest results, browser limitation, and feature-branch status. |
 | v0.10 | Recorded the second S08 REVISE decision, the manual priority-review route test, actual feature-branch/main history, and latest affected test results. |
 | v0.11 | Recorded the team's final S08 ACCEPT, local non-fast-forward integration into `main`, preserved feature history, and the unpushed remote status. |
+| v0.12 | Recorded S10's approved timer policies, Step 5 implementation, and the plan status before Step 6 verification and human review. |
+| v0.13 | Recorded S10's final ACCEPT, corrected Data Access boundary, Step 6/7 verification, integration into local `main`, and remaining limitations. |
 
 ---
 
