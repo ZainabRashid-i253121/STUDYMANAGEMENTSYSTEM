@@ -3,7 +3,9 @@
 ## Slice selection and prerequisites
 
 - **Slice:** S08 — Flexible Study Schedule adjustments.
-- **Responsible member:** Person 3.
+- **Responsible member:** Maheen Zahra (25i-3148), Person 3.
+- **AI interaction reference:** S08 workstream prompts in this project conversation: slice selection/context loading and criteria refinement; AFK implementation and approved adjustment policies; Step 6 checks; first, second, and third REVISE corrections/reviews; final ACCEPT and integration/context update. No separate AI task ID or exported transcript is stored in the repository; the decisions, fixes, tests, and integration are recorded in this log.
+- **Plan history references:** S08 decisions and status are reflected in `plan-history/plan-v06.md` through `plan-history/plan-v11.md`; the current plan continues the version history through v0.13.
 - **Stage 4 status:** Steps 1–9 completed for S08. The team's final Step 7 decision was ACCEPT; Step 8 integration and the plan/context update are recorded below. Integration is local to `main`; no push was performed.
 - **Requirements:** PRD FR-07 / AC-FR-07.1–07.2; FR-09 / AC-FR-09.1–09.2. Related reminder outcome: FR-14 / AC-FR-14.4.
 - **Priority:** `plan.md` v0.5 lists S08 immediately after accepted S07.
