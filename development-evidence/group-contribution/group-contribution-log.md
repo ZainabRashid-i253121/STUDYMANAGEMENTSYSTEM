@@ -77,7 +77,7 @@ The slice logs are the detailed evidence records. The table below links the assi
 **Current Git-state evidence:** At the time of this contribution-log update, local `main` and `origin/main` are both at `f1fa9a6`; the S07/S08/S10 acceptance and integration evidence remains reachable in their histories. This is current repository state, separate from older point-in-time statuses retained in the slice logs.
 
 ## 3. Final Integration and Validation
-Final integration performed by 25i3001, 25i3121 and 25i3043 only. 
+
 
 ## 4. Complex Computing Problem (CCP) Report Contributions
 
