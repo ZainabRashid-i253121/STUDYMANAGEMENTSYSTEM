@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Register - Study Management System{% endblock %}
+{% block content %}
+<h1>Create account</h1>
+{% if errors %}<div class="errors" role="alert">{% for e in errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+<form method="post" action="{{ url_for('ui.register') }}" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label for="email">Email</label>
+  <input id="email" name="email" type="email" autocomplete="email" value="{{ email }}">
+  <label for="password">Password</label>
+  <input id="password" name="password" type="password" autocomplete="new-password">
+  <button type="submit">Register</button>
+</form>
+<p>Already registered? <a href="{{ url_for('ui.login') }}">Log in</a></p>
+{% endblock %}
