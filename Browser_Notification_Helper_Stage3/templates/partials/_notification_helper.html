@@ -1,0 +1,13 @@
+{# Browser Notification Helper UI Partial (FR-14, NFR-01, NFR-02)
+   Stage 3 Skeleton — Include inside authenticated base templates once layout is ready. #}
+<section id="sms-notification-root" aria-label="Reminder Notifications">
+  <div id="sms-notification-permission-banner" hidden>
+    <p>
+      Browser notifications are currently off. Reminders will appear as in-page alerts while this tab is open.
+    </p>
+    <button type="button" id="sms-enable-notifications-btn">Enable Browser Alerts</button>
+  </div>
+
+  <div id="sms-in-app-notification-region" aria-live="polite" aria-atomic="false"></div>
+</section>
+<script src="{{ url_for('static', filename='js/notification_helper.js') }}" defer></script>
