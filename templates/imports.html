@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Imports · Study Management System{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Import academic tasks</h1>
+  <p>Stage imported records, accept them into your task list, and keep deadlines in sync.</p>
+</div>
+
+<section aria-labelledby="stage-heading">
+  <h2 id="stage-heading">Stage an imported task</h2>
+  <p>Imported records are staged first and become tasks only after they are accepted. An import with missing or invalid information is reported as failed.</p>
+  <form method="post" action="{{ url_for('stage_import_route') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="browser_utc_offset_minutes" class="browser-utc-offset">
+    <label for="import-source">Source</label>
+    <input id="import-source" name="source" type="text" maxlength="100" required>
+    <label for="import-title">Task title</label>
+    <input id="import-title" name="title" type="text" maxlength="200" required>
+    <label for="import-course">Course</label>
+    <input id="import-course" name="course" type="text">
+    <label for="import-deadline">Deadline</label>
+    <input id="import-deadline" name="deadline" type="datetime-local">
+    <button type="submit">Stage import</button>
+  </form>
+</section>
+
+<section aria-labelledby="staged-heading">
+  <h2 id="staged-heading">Staged imports awaiting acceptance</h2>
+  {% if staged %}
+    <ul class="plain">
+      {% for item in staged %}
+        <li class="task">
+          <strong>{{ item.title }}</strong> — {{ item.course or "No course" }}<br>
+          Source: {{ item.source }} · Deadline: {{ item.deadline_at or item.deadline }}
+          <form method="post" action="{{ url_for('accept_import_route', import_id=item.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit">Accept into task list</button>
+          </form>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>No staged imports.</p>
+  {% endif %}
+</section>
+
+<section aria-labelledby="accepted-heading">
+  <h2 id="accepted-heading">Imported tasks &mdash; check for updates</h2>
+  {% if accepted %}
+    <ul class="plain">
+      {% for item in accepted %}
+        <li class="task">
+          <strong>{{ item.task.title if item.task else item.title }}</strong> (source: {{ item.source }})<br>
+          Current deadline: {{ (item.task.deadline_at or item.task.deadline) if item.task else "unknown" }}
+          <form method="post" action="{{ url_for('check_import_update_route', task_id=item.accepted_task_id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="browser_utc_offset_minutes" class="browser-utc-offset">
+            <label for="update-{{ item.id }}">Updated deadline from source</label>
+            <input id="update-{{ item.id }}" name="deadline" type="datetime-local" required>
+            <button type="submit">Apply update</button>
+          </form>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>No imported tasks yet.</p>
+  {% endif %}
+</section>
+
+<section aria-labelledby="log-heading">
+  <h2 id="log-heading">Synchronization log</h2>
+  {% if logs %}
+    <ul>
+      {% for log in logs %}
+        <li>{{ log.created_at }} — {{ log.source }}: <strong>{{ log.outcome }}</strong>{% if log.details_text %} <small>{{ log.details_text }}</small>{% endif %}</li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>No synchronization activity yet.</p>
+  {% endif %}
+</section>
+<script>
+  document.querySelectorAll(".browser-utc-offset").forEach((field) => {
+    field.value = new Date().getTimezoneOffset();
+  });
+</script>
+{% endblock %}

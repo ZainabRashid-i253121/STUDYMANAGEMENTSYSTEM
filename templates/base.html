@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}Study Management System{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="bar">
+      <a class="brand" href="{{ url_for('home') }}">Study<span>Manager</span></a>
+      {% if nav_user %}
+        {% set ep = request.endpoint %}
+        <nav class="main-nav" aria-label="Main">
+          <a href="{{ url_for('dashboard') }}"{% if ep == 'dashboard' %} class="active" aria-current="page"{% endif %}>Dashboard</a>
+          <a href="{{ url_for('schedule_page') }}"{% if ep == 'schedule_page' %} class="active" aria-current="page"{% endif %}>Schedule</a>
+          <a href="{{ url_for('imports_page') }}"{% if ep == 'imports_page' %} class="active" aria-current="page"{% endif %}>Imports</a>
+        </nav>
+        <div class="user-menu">
+          <span class="who" title="{{ nav_user.email }}">{{ nav_user.email }}</span>
+          <form method="post" action="{{ url_for('logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit">Log out</button>
+          </form>
+        </div>
+      {% else %}
+        <nav class="main-nav user-menu" aria-label="Account">
+          <a href="{{ url_for('login') }}">Log in</a>
+          <a href="{{ url_for('register') }}">Register</a>
+        </nav>
+      {% endif %}
+    </div>
+  </header>
+  <div class="container {% block container_class %}{% endblock %}" id="main">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <p class="message {{ category if category in ('success', 'error', 'warning') else '' }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ message }}</p>
+      {% endfor %}
+    {% endwith %}
+    <main>{% block content %}{% endblock %}</main>
+  </div>
+  <script src="{{ url_for('static', filename='reminders.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='study_timer.js') }}" defer></script>
+</body>
+</html>

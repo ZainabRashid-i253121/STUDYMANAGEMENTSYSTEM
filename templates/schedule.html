@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}Study Schedule · Study Management System{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Your Study Schedule</h1>
+  <p>Set when you can study, then generate and adjust your sessions.</p>
+</div>
+
+<section aria-labelledby="availability-heading">
+  <h2 id="availability-heading">Your availability</h2>
+  <p>Enter the days and times when you are available to study.</p>
+  <form method="post" action="{{ url_for('add_availability') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="new-day">Day</label>
+    <select id="new-day" name="day_of_week" required>
+      {% for day in weekdays %}<option value="{{ loop.index0 }}">{{ day }}</option>{% endfor %}
+    </select>
+    <label for="new-start">Available from</label>
+    <input id="new-start" name="start_time" type="time" required>
+    <label for="new-end">Available until</label>
+    <input id="new-end" name="end_time" type="time" required>
+    <button type="submit">Save availability</button>
+  </form>
+
+  {% if availability %}
+    <h3>Saved availability</h3>
+    {% for period in availability %}
+      <form method="post" action="{{ url_for('edit_availability', availability_id=period.id) }}" class="task">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label for="day-{{ period.id }}">Day</label>
+        <select id="day-{{ period.id }}" name="day_of_week" required>
+          {% for day in weekdays %}
+            <option value="{{ loop.index0 }}" {% if period.day_of_week == loop.index0 %}selected{% endif %}>{{ day }}</option>
+          {% endfor %}
+        </select>
+        <label for="start-{{ period.id }}">Available from</label>
+        <input id="start-{{ period.id }}" name="start_time" type="time" value="{{ period.start_time }}" required>
+        <label for="end-{{ period.id }}">Available until</label>
+        <input id="end-{{ period.id }}" name="end_time" type="time" value="{{ period.end_time }}" required>
+        <button type="submit">Update availability</button>
+      </form>
+    {% endfor %}
+  {% else %}
+    <p>No availability saved yet.</p>
+  {% endif %}
+</section>
+
+<section aria-labelledby="sessions-heading">
+  <h2 id="sessions-heading">Scheduled Study Sessions</h2>
+  <p>Study-duration estimates can be entered for each task on the <a href="{{ url_for('dashboard') }}">dashboard</a>.</p>
+  <form method="post" action="{{ url_for('create_study_schedule') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit">Create Study Schedule</button>
+  </form>
+  <form method="post" action="{{ url_for('preview_schedule_adjustments') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label><input type="checkbox" name="include_missed"> Include missed sessions in this adjustment request</label>
+    <button type="submit">Review schedule adjustments</button>
+  </form>
+  {% if sessions %}
+    <ul class="plain">
+      {% for study_session in sessions %}
+        <li class="task">
+          {{ study_session.session_date }}: {{ study_session.start_time }}–{{ study_session.end_time }}
+          {% if study_session.task_id %}
+            — {{ study_session.task_title or ('Task #' ~ study_session.task_id) }}
+          {% endif %}
+          ({{ study_session.status }})
+          {% if study_session.status == 'scheduled' %}
+            <form method="post" action="{{ url_for('delete_schedule_session_route', session_id=study_session.id) }}" class="inline"
+                  onsubmit="return confirm('Delete this Scheduled Study Session? Its pending reminders will be cancelled.');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit">Delete session</button>
+            </form>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>No Scheduled Study Sessions to display.</p>
+  {% endif %}
+</section>
+
+<section aria-labelledby="adjustments-heading">
+  <h2 id="adjustments-heading">Proposed schedule adjustments</h2>
+  <p>Review each proposed change. Existing sessions move only after you confirm.</p>
+  {% set pending_adjustments = adjustments|selectattr('status', 'equalto', 'proposed')|list %}
+  {% if pending_adjustments %}
+    {% for adjustment in pending_adjustments %}
+      <article class="task" aria-labelledby="adjustment-{{ adjustment.id }}-heading">
+        <h3 id="adjustment-{{ adjustment.id }}-heading">Adjustment proposal {{ adjustment.id }}</h3>
+        {% if adjustment.payload["items"] %}
+          <ul>
+            {% for item in adjustment.payload["items"] %}
+              <li>
+                Session {{ item.id }}{% if item.task_title %} ({{ item.task_title }}){% endif %}:
+                {% if item.result == 'move' %}
+                  {{ item.old_session_date }} {{ item.old_start_time }}–{{ item.old_end_time }}
+                  → {{ item.new_session_date }} {{ item.new_start_time }}–{{ item.new_end_time }}
+                {% else %}
+                  remains {{ item.old_session_date }} {{ item.old_start_time }}–{{ item.old_end_time }}
+                {% endif %}
+                — {{ item.reason }}
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p>No Scheduled Study Sessions were available to adjust.</p>
+        {% endif %}
+        {% set move_count = adjustment.payload["items"]|selectattr('result', 'equalto', 'move')|list|length %}
+        {% if move_count %}
+          <form method="post" action="{{ url_for('apply_proposed_schedule_adjustments', adjustment_id=adjustment.id) }}"
+                onsubmit="return confirm('Apply these proposed session date and time changes?');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="browser_utc_offset_minutes" class="browser-utc-offset">
+            <button type="submit">Confirm and apply {{ move_count }} change(s)</button>
+          </form>
+        {% endif %}
+        <form method="post" action="{{ url_for('reject_proposed_schedule_adjustments', adjustment_id=adjustment.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit">Keep the current sessions</button>
+        </form>
+      </article>
+    {% endfor %}
+  {% else %}
+    <p>No schedule adjustments are waiting for your review.</p>
+  {% endif %}
+</section>
+<script>
+  document.querySelectorAll(".browser-utc-offset").forEach((field) => {
+    field.value = new Date().getTimezoneOffset();
+  });
+</script>
+{% endblock %}

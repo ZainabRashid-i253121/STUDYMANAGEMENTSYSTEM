@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Register · Study Management System{% endblock %}
+{% block container_class %}narrow{% endblock %}
+{% block content %}
+<section class="auth-card">
+  <h1>Create account</h1>
+  <p class="hint">Create an account to track tasks, deadlines and study sessions.</p>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="email">Email</label>
+    <input id="email" name="email" type="email" autocomplete="email" required>
+    <label for="password">Password (at least 8 characters)</label>
+    <input id="password" name="password" type="password" minlength="8" autocomplete="new-password" required>
+    <button type="submit">Register</button>
+  </form>
+  <p>Already registered? <a href="{{ url_for('login') }}">Log in</a></p>
+</section>
+{% endblock %}
