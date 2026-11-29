@@ -33,6 +33,55 @@ def validate_study_duration_minutes(value):
     return value
 
 
+STUDY_TIMER_STATUSES = frozenset({"running", "paused"})
+_STUDY_TIMER_ACTIONS = {
+    "pause": ("running", "paused"),
+    "resume": ("paused", "running"),
+    "stop": ("running", "stopped"),
+    "stop_paused": ("paused", "stopped"),
+}
+
+
+def validate_study_timer_action(action, current_status):
+    expected = _STUDY_TIMER_ACTIONS.get(action)
+    if expected is None or current_status != expected[0]:
+        raise DomainRuleError("That Study Timer action is not valid in its current state.")
+    return expected[1]
+
+
+def validate_study_timer_local_date(value):
+    """Validate the browser-local calendar date captured when a timer starts."""
+    if not isinstance(value, str) or not value.strip():
+        raise DomainRuleError("The Study Timer start date is required.")
+    try:
+        parsed = date.fromisoformat(value.strip())
+    except ValueError as exc:
+        raise DomainRuleError("The Study Timer start date must be a valid date.") from exc
+    if parsed.isoformat() != value.strip():
+        raise DomainRuleError("The Study Timer start date must use YYYY-MM-DD format.")
+    return parsed.isoformat()
+
+
+def validate_study_timer_timestamp(value):
+    """Validate an aware ISO timestamp and normalize it to UTC."""
+    if not isinstance(value, str) or not value.strip():
+        raise DomainRuleError("A valid Study Timer timestamp is required.")
+    try:
+        parsed = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise DomainRuleError("The Study Timer timestamp is invalid.") from exc
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        raise DomainRuleError("The Study Timer timestamp must include a timezone.")
+    return parsed.astimezone(timezone.utc).isoformat()
+
+
+def validate_recorded_study_duration_ms(value):
+    """Validate a measured duration without imposing a positive minimum."""
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise DomainRuleError("Recorded study duration must be a non-negative whole number of milliseconds.")
+    return value
+
+
 def validate_deadline(deadline):
     if isinstance(deadline, date):
         return deadline.isoformat()
@@ -187,4 +236,7 @@ __all__ = [
     "validate_email", "validate_password", "validate_task_status",
     "validate_status_transition", "validate_time_range", "validate_day_of_week",
     "validate_iso_datetime", "validate_reminder_status", "validate_course",
+    "STUDY_TIMER_STATUSES", "validate_study_timer_action",
+    "validate_study_timer_local_date", "validate_study_timer_timestamp",
+    "validate_recorded_study_duration_ms",
 ]

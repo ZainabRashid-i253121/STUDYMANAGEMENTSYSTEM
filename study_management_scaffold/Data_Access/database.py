@@ -29,6 +29,140 @@ def connection_scope():
         connection.close()
 
 
+@contextmanager
+def _connection_scope(connection=None):
+    """Reuse a caller's domain transaction or open a Data Access transaction."""
+    if connection is not None:
+        yield connection
+    else:
+        with connection_scope() as opened:
+            yield opened
+
+
+def insert_active_study_timer(user_id, task_id, started_at_utc, started_local_date):
+    """Create a Task Management-owned active timer for an owned task."""
+    with connection_scope() as db:
+        cursor = db.execute(
+            "INSERT INTO active_study_timers "
+            "(user_id, task_id, status, elapsed_ms, running_since_utc, "
+            "started_at_utc, started_local_date) "
+            "SELECT ?, id, 'running', 0, ?, ?, ? FROM tasks "
+            "WHERE id = ? AND user_id = ?",
+            (user_id, started_at_utc, started_at_utc, started_local_date, task_id, user_id),
+        )
+        return cursor.lastrowid if cursor.rowcount else None
+
+
+def select_active_study_timers(user_id):
+    """Return only the authenticated user's persisted running/paused timers."""
+    with connection_scope() as db:
+        rows = db.execute(
+            "SELECT id, user_id, task_id, status, elapsed_ms, running_since_utc, "
+            "started_at_utc, started_local_date, created_at "
+            "FROM active_study_timers WHERE user_id = ? ORDER BY id",
+            (user_id,),
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def select_active_study_timer(user_id, timer_id, *, connection=None):
+    with _connection_scope(connection) as db:
+        row = db.execute(
+            "SELECT id, user_id, task_id, status, elapsed_ms, running_since_utc, "
+            "started_at_utc, started_local_date, created_at "
+            "FROM active_study_timers WHERE id = ? AND user_id = ?",
+            (timer_id, user_id),
+        ).fetchone()
+    return dict(row) if row else None
+
+
+def select_running_study_timers_for_task(user_id, task_id, *, connection=None):
+    with _connection_scope(connection) as db:
+        rows = db.execute(
+            "SELECT id, user_id, task_id, status, elapsed_ms, running_since_utc, "
+            "started_at_utc, started_local_date, created_at "
+            "FROM active_study_timers WHERE user_id = ? AND task_id = ? AND status = 'running' "
+            "ORDER BY id",
+            (user_id, task_id),
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def update_active_study_timer(
+    connection, user_id, timer_id, *, expected_status, status, elapsed_ms, running_since_utc
+):
+    cursor = connection.execute(
+        "UPDATE active_study_timers SET status = ?, elapsed_ms = ?, running_since_utc = ? "
+        "WHERE id = ? AND user_id = ? AND status = ?",
+        (status, elapsed_ms, running_since_utc, timer_id, user_id, expected_status),
+    )
+    return cursor.rowcount == 1
+
+
+def delete_active_study_timer(connection, user_id, timer_id, *, expected_status=None):
+    sql = "DELETE FROM active_study_timers WHERE id = ? AND user_id = ?"
+    params = [timer_id, user_id]
+    if expected_status is not None:
+        sql += " AND status = ?"
+        params.append(expected_status)
+    return connection.execute(sql, params).rowcount == 1
+
+
+def insert_recorded_study_session(
+    connection, user_id, task_id, session_date, duration_ms,
+    started_at_utc, stopped_at_utc,
+):
+    cursor = connection.execute(
+        "INSERT INTO recorded_study_sessions "
+        "(user_id, task_id, session_date, duration_ms, started_at_utc, stopped_at_utc) "
+        "VALUES (?, ?, ?, ?, ?, ?)",
+        (user_id, task_id, session_date, duration_ms, started_at_utc, stopped_at_utc),
+    )
+    return cursor.lastrowid
+
+
+def select_recorded_study_sessions(user_id, task_id=None):
+    with connection_scope() as db:
+        sql = (
+            "SELECT id, user_id, task_id, session_date, duration_ms, started_at_utc, "
+            "stopped_at_utc, created_at FROM recorded_study_sessions WHERE user_id = ?"
+        )
+        params = [user_id]
+        if task_id is not None:
+            sql += " AND task_id = ?"
+            params.append(task_id)
+        rows = db.execute(
+            sql + " ORDER BY session_date, started_at_utc, id", params
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def select_recorded_study_time_totals(user_id):
+    with connection_scope() as db:
+        rows = db.execute(
+            "SELECT task_id, SUM(duration_ms) AS total_duration_ms "
+            "FROM recorded_study_sessions WHERE user_id = ? GROUP BY task_id",
+            (user_id,),
+        ).fetchall()
+    return {row["task_id"]: row["total_duration_ms"] for row in rows}
+
+
+def select_task_status(user_id, task_id, *, connection=None):
+    with _connection_scope(connection) as db:
+        row = db.execute(
+            "SELECT status FROM tasks WHERE id = ? AND user_id = ?", (task_id, user_id)
+        ).fetchone()
+    return row["status"] if row else None
+
+
+def update_task_status(connection, user_id, task_id, status, completed_at):
+    cursor = connection.execute(
+        "UPDATE tasks SET status = ?, completed_at = ? WHERE id = ? AND user_id = ?",
+        (status, completed_at, task_id, user_id),
+    )
+    return cursor.rowcount == 1
+
+
 def insert_availability(user_id, day_of_week, start_time, end_time):
     """Persist one Schedule-owned availability period."""
     with connection_scope() as connection:
@@ -418,8 +552,53 @@ def init_db():
             "ON tasks(user_id, source_import_id) WHERE source_import_id IS NOT NULL"
         )
     _migrate_tasks_table_if_legacy()
+    _init_study_timer_tables()
     _migrate_reminders_table_if_legacy()
     return True
+
+
+def _init_study_timer_tables():
+    """Create Task Management's recorded-session and recoverable-timer storage."""
+    with connection_scope() as db:
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS recorded_study_sessions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                task_id INTEGER NOT NULL,
+                session_date TEXT NOT NULL,
+                duration_ms INTEGER NOT NULL CHECK (duration_ms >= 0),
+                started_at_utc TEXT NOT NULL,
+                stopped_at_utc TEXT NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+                FOREIGN KEY (task_id, user_id) REFERENCES tasks(id, user_id)
+            )
+        """)
+        db.execute(
+            "CREATE INDEX IF NOT EXISTS idx_recorded_sessions_user_task "
+            "ON recorded_study_sessions(user_id, task_id, session_date)"
+        )
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS active_study_timers (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                task_id INTEGER NOT NULL,
+                status TEXT NOT NULL CHECK (status IN ('running', 'paused')),
+                elapsed_ms INTEGER NOT NULL DEFAULT 0 CHECK (elapsed_ms >= 0),
+                running_since_utc TEXT,
+                started_at_utc TEXT NOT NULL,
+                started_local_date TEXT NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+                FOREIGN KEY (task_id, user_id) REFERENCES tasks(id, user_id),
+                CHECK ((status = 'running' AND running_since_utc IS NOT NULL) OR
+                       (status = 'paused' AND running_since_utc IS NULL))
+            )
+        """)
+        db.execute(
+            "CREATE INDEX IF NOT EXISTS idx_active_study_timers_user_task "
+            "ON active_study_timers(user_id, task_id, status)"
+        )
 
 
 _TASKS_TABLE_SQL = """

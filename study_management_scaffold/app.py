@@ -24,6 +24,13 @@ from Task_Management import (
     get_task,
     get_completion_summary,
     list_tasks,
+    list_active_study_timers,
+    list_recorded_study_time_totals,
+    pause_study_timer,
+    resume_study_timer,
+    start_study_timer,
+    stop_study_timer,
+    TimerRecoveryError,
     transition_task_status,
     update_study_duration,
 )
@@ -54,6 +61,13 @@ def create_app(test_config=None):
     )
     if test_config:
         app.config.update(test_config)
+
+    @app.template_filter("study_duration")
+    def format_study_duration(duration_ms):
+        total_seconds = max(0, int(duration_ms or 0) // 1000)
+        hours, remainder = divmod(total_seconds, 3600)
+        minutes, seconds = divmod(remainder, 60)
+        return f"{hours:02d}:{minutes:02d}:{seconds:02d}"
 
     init_db()
     init_auth()
@@ -132,6 +146,18 @@ def create_app(test_config=None):
         tasks = all_tasks if status_filter == "all" else [
             task for task in all_tasks if task["status"] == status_filter
         ]
+        recovery_error = None
+        try:
+            active_timers = list_active_study_timers(user_id)
+        except TimerRecoveryError as exc:
+            active_timers = []
+            recovery_error = str(exc)
+        totals = list_recorded_study_time_totals(user_id)
+        timers_by_task = {}
+        for timer in active_timers:
+            timers_by_task.setdefault(timer["task_id"], []).append(timer)
+        for task in all_tasks:
+            task["recorded_time_ms"] = totals.get(task["id"], 0)
         summary = get_completion_summary(user_id)
         preferences = get_preferences(user_id)
         reminders = list_reminders(user_id)
@@ -141,6 +167,7 @@ def create_app(test_config=None):
         session_presets = list_reminder_presets(user_id, "session")
         return render_template(
             "dashboard.html", user=user, tasks=tasks, summary=summary,
+            timers_by_task=timers_by_task, timer_recovery_error=recovery_error,
             status_filter=status_filter, reminder_tasks=all_tasks, preferences=preferences, reminders=reminders,
             notices=notices, sessions=sessions, deadline_presets=deadline_presets,
             session_presets=session_presets, poll_interval=POLL_INTERVAL_SECONDS,
@@ -353,6 +380,72 @@ def create_app(test_config=None):
         if task is None:
             abort(404)
         flash("Study-duration estimate saved.", "success")
+        return redirect(url_for("dashboard"))
+
+
+    @app.post("/tasks/<int:task_id>/study-timers")
+    @login_required
+    def start_task_study_timer(task_id):
+        if not validate_csrf_token(request.form.get("csrf_token")):
+            abort(400)
+        try:
+            timer_id = start_study_timer(
+                session["user_id"], task_id, request.form.get("started_local_date")
+            )
+        except DomainRuleError as exc:
+            flash(str(exc), "error")
+            return redirect(url_for("dashboard"))
+        if timer_id is None:
+            abort(404)
+        flash("Study Timer started.", "success")
+        return redirect(url_for("dashboard"))
+
+
+    @app.post("/study-timers/<int:timer_id>/pause")
+    @login_required
+    def pause_task_study_timer(timer_id):
+        if not validate_csrf_token(request.form.get("csrf_token")):
+            abort(400)
+        try:
+            updated = pause_study_timer(session["user_id"], timer_id)
+        except DomainRuleError as exc:
+            flash(str(exc), "error")
+            return redirect(url_for("dashboard"))
+        if updated is None:
+            abort(404)
+        flash("Study Timer paused.", "success")
+        return redirect(url_for("dashboard"))
+
+
+    @app.post("/study-timers/<int:timer_id>/resume")
+    @login_required
+    def resume_task_study_timer(timer_id):
+        if not validate_csrf_token(request.form.get("csrf_token")):
+            abort(400)
+        try:
+            updated = resume_study_timer(session["user_id"], timer_id)
+        except DomainRuleError as exc:
+            flash(str(exc), "error")
+            return redirect(url_for("dashboard"))
+        if updated is None:
+            abort(404)
+        flash("Study Timer resumed.", "success")
+        return redirect(url_for("dashboard"))
+
+
+    @app.post("/study-timers/<int:timer_id>/stop")
+    @login_required
+    def stop_task_study_timer(timer_id):
+        if not validate_csrf_token(request.form.get("csrf_token")):
+            abort(400)
+        try:
+            recorded_session_id = stop_study_timer(session["user_id"], timer_id)
+        except DomainRuleError as exc:
+            flash(str(exc), "error")
+            return redirect(url_for("dashboard"))
+        if recorded_session_id is None:
+            abort(404)
+        flash("Study session recorded.", "success")
         return redirect(url_for("dashboard"))
 
 

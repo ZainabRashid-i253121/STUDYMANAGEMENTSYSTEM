@@ -4,7 +4,7 @@
 
 - **Slice:** S10 — Study Timer and Recorded Study Time.
 - **Responsible member:** Person 3.
-- **Stage 4 status:** Steps 1–3 completed. Stop before Step 4; implementation mode is not selected here.
+- **Stage 4 status:** Steps 1–5 completed. Step 4 selected AFK; Step 5 implementation is recorded below. Step 6 verification and human review are pending.
 - **Plan position:** S10 is item 10 in `plan.md`'s implementation order, after S09 and before S11. Its outcome is to time study activity for a selected task, pause/resume, save completed Recorded Study Sessions with duration and date, and show total recorded study time per task.
 - **Requirements:** PRD FR-15 / AC-FR-15.1–AC-FR-15.8; BR-07; EC-20–EC-24. The PRD says FR-15 originated in v1.1 and remains pending human validation unless the group changes its status.
 - **Slice scope from `plan.md` S10:** start/pause/resume/stop a Study Timer for a selected task; save completed timed sessions with duration and date; display per-task total recorded study time; support concurrent timers for different tasks under resolved OQ-44; recover state/elapsed time after interruption under resolved OQ-45; leave priority and deadlines unchanged. Recorded Study Sessions remain distinct from Scheduled Study Sessions.
@@ -44,7 +44,7 @@ These criteria clarify FR-15 only. They do not establish unapproved behavior, re
 - **Boundaries where meaningful:** paused interval excluded from duration; a session crossing midnight requires the team's choice of recorded date (not yet determined); two different tasks may have active timers, while same-task concurrency has no specified rule. FR-15 gives no minimum duration, timer rounding/precision, or zero-length-session rule; tests must not invent one.
 - **Test/check approach:** focused S10 service, Data Access/schema, Domain Rules, authenticated route/UI, and recovery tests; run affected existing regression tests under Step 6 only after decisions are resolved. Add migration coverage if schema additions are needed. Apply the D4-required checks at Step 6. No tests/checks were run in this Step 1–3 record.
 
-## Decisions/Blockers to Resolve Before Affected Implementation
+## Step 3 Open Issues (status before the later approvals below)
 
 1. **OI-07 / G-10 — Timer-state location and recovery mechanism:** the plan explicitly makes this a S10 dependency; OQ-45 fixes the user-visible recovery outcome but leaves technical recovery limits open. Approve where running/paused state and timing anchors live, and the defined result if recovery data is unavailable, before implementing AC7.
 2. **OQ-47 / EC-22 / G-08 — Completed-task behavior:** PRD asks what happens if a task becomes Completed while its timer is running, and what happens to Recorded Study Sessions when its task is completed. S10 must not choose continue/stop or alter session history without a team decision. This blocks affected behavior and its acceptance test; it need not add completion features.
@@ -53,4 +53,63 @@ These criteria clarify FR-15 only. They do not establish unapproved behavior, re
 
 OQ-46 is not an S10 blocker for the stated FR-15 flow: no edit/delete/manual-record capability is assumed, consistent with the PRD's “no capability is assumed” note and `plan.md` scope. OQ-48 is not an S10 behavior requirement: the architecture and plan keep Recorded and Scheduled Study Sessions distinct; no schedule/missed-session update is added. OQ-50 concerns backup/recovery scope and is assigned to later recovery planning; it does not change the FR-15 timer-recovery outcome.
 
-**Current workflow position:** Steps 1–3 only. Do not proceed to Step 4 until the blocking decisions/dependency are clarified. No implementation, test execution, human decision, commit, or push is recorded here.
+**Workflow position when Steps 1–3 were first recorded:** Stop before Step 4; no mode selection, implementation, test execution, human decision, commit, or push had occurred at that point. The subsequent Step 4 and Step 5 readiness review is recorded below.
+
+## Step 4 — Execution Mode
+
+- **Selected mode:** AFK / delegated execution, consistent with Person 3's selected mode for assigned slices.
+- **Justification:** This project uses AFK implementation for the assigned slice; the user requested this established mode. The selection authorizes implementation only within approved requirements and decisions. It does not resolve open product behavior.
+- **D4 instructions re-read before this step:** `Final Project Deliverable (D4) (1).docx`, `Instructions-D4.docx`, and `Testing_Instructions_and_Quality_Gates-D4.docx`. Step 5 must respect the vertical-slice scope and retain iteration evidence; Step 6 testing has not begun.
+
+## Step 5 — Initial Implementation Readiness Check (before the later approvals)
+
+No code was changed. Review of the open decisions found three behaviors that cannot be implemented correctly without selecting an option. Implementation is paused before those affected behaviors, as required by the Step 3/plan gate not to assume unresolved timer behavior.
+
+| Open decision | Why it blocks | Recommended decision for team review |
+|---|---|---|
+| OI-07 / G-10 — timer-state storage and recovery limits | AC-FR-15.8 requires running and paused state plus elapsed time to survive browser closure or connection loss. The PRD fixes the outcome but leaves technical recovery limits open; the plan explicitly makes the state location/recovery a S10 dependency. | Store active timer state in Task Management-owned persistent records through Data Access. Persist state and timing anchors so the service can reconstruct elapsed time on return. If required recovery data is unavailable, report recovery as unavailable and retain the last persisted state; do not silently reset or fabricate elapsed time. Confirm this storage/recovery policy before AC-FR-15.8 implementation. |
+| OQ-47 / EC-22 / G-08 — task completion during/after a timer | The approved PRD does not say whether an active timer continues or stops when its task becomes Completed, or what happens to recorded sessions on completion. Completing a task during an active timer would otherwise create implicit behavior. | When a task becomes Completed, stop its active timer and save the elapsed unpaused duration as a Recorded Study Session; keep existing Recorded Study Sessions unchanged. This avoids losing time while respecting the task/session ownership model. Confirm before implementing completion-related behavior. |
+| OQ-49 / EC-24 — date for a session spanning midnight | AC-FR-15.4 requires a date but PRD leaves the date rule open for a cross-midnight session. | Record the date on which the timer started, using the user's local calendar date. This keeps the study session associated with the day it began. Confirm the date/time-zone basis before implementing cross-midnight recording. |
+
+### Resolved task-selection boundary and remaining limitation
+
+- **G-14 / OI-01 handling:** The approved project context excludes manual task creation from the current product scope. Architecture §§5–8 assigns tasks and timer operations to Task Management, which exposes user-scoped task listing. S10's selector can use only the signed-in user's existing Task Management tasks; it will not add a manual task source or import flow. This resolves the ownership boundary, but it does not resolve OI-01's broader task-creation-path question.
+- **Current demonstration limitation:** `study_management_scaffold/app.py` and its templates have no user-facing import acceptance route, while manual task entry is disabled by default. A complete user walkthrough therefore depends on the approved task-import path supplying Task Management records. The current app does not yet provide that user-facing path. Do not enable manual entry; clarify whether S06 will supply tasks before the S10 demonstration.
+
+### Implementation iteration record
+
+- Read the three D4 instruction files again before Steps 4–5.
+- Rechecked the S10 acceptance criteria against PRD OI-07, OQ-47, OQ-49 and plan gates G-08/G-10/G-14. Confirmed the first three remain unresolved and directly affect required behavior; no team-approved answers were found in the loaded architecture, ADRs, or plan.
+- Confirmed the task ownership boundary from existing project decisions: use only existing user-owned Task Management tasks. OI-01's task-creation path remains unresolved in the current app; no task-entry or import feature was implemented.
+- **Initial Step 5 outcome:** implementation was paused before code changes pending the three decisions. The user later approved them; see the approval and implementation record below. No tests were run during that initial pause.
+
+## Approved Policies and Resolved Issues — 2026-11-29
+
+Person 3 approved the three recommended S10 policies before implementation:
+
+1. **OI-07 / G-10 — recovery:** persist running/paused timer state through Task Management using Data Access; reconstruct elapsed time from persisted timing data after browser closure or connection loss; if recovery data is unavailable, report failure without silently resetting the timer.
+2. **OQ-47 / G-08 — completion while running:** when a task is marked Completed while its timer is running, stop it and save its unpaused duration. Retain all previously recorded sessions.
+3. **OQ-49 / EC-24 — cross-midnight date:** use the timer's start date in the user's local calendar as the recorded session date.
+
+OQ-45's technical recovery method/failure response and OI-07 are resolved for S10. OQ-49/EC-24 are resolved. OQ-47/EC-22 is resolved for a running timer and preservation of earlier records; handling a timer that is paused when its task is completed remains unspecified and is recorded as a limitation. The user-facing task source remains unchanged: use only existing user-owned Task Management tasks; manual entry stays disabled, and S10 adds no import route. The current absence of a user-facing task-import path remains a demonstration limitation.
+
+The relevant PRD open-question/edge-case text and S10 plan/gate references were updated to match these approved decisions. `plan.md` v0.12 was saved as `plan-history/plan-v12.md`; earlier snapshots were preserved.
+
+## Step 5 — Implementation
+
+- **Execution mode:** AFK / delegated, selected before implementation as recorded under Step 4. The project uses AFK implementation for Person 3's assigned slice.
+- **Implementation:** Added persistent active-timer and Recorded Study Session storage through Data Access; Task Management timer services for start, pause, resume, stop, elapsed-time recovery, per-task totals, and record retrieval; Domain Rules for timer state transitions, timestamps, local start date, and measured duration; authenticated, CSRF-protected dashboard routes and controls; and a browser clock that displays running elapsed time and submits the user's local start date.
+- **Completion behavior:** Task Management completes running timers inside the task-completion transaction, records their unpaused duration, retains prior Recorded Study Sessions, and still publishes the existing completion event in that transaction. It does not alter deadlines or priority records. Paused timers are not automatically changed by the approved running-timer rule.
+- **Recorded/Scheduled distinction:** Recorded Study Sessions use new Task Management-owned tables. The existing Schedule-owned `study_sessions` table is unchanged and remains for planned sessions.
+- **Recovery failure behavior:** Invalid or unreadable saved timer state raises a recovery error; the dashboard displays that saved state could not be recovered and was not reset. No timer row is deleted during recovery.
+- **Task selection:** The dashboard exposes timers on existing tasks returned by Task Management. No manual task creation is enabled and no import route was added. If the user has no accepted task records, the existing app cannot demonstrate task selection until the approved import path supplies them.
+- **Iteration/correction evidence:** Initial implementation added the timer tables to the shared schema. During review, table creation was moved to a post-task-migration initializer so the new composite task foreign keys are created after legacy task-table migration. A code read found and corrected a missing `DomainRuleError` import before testing. Focused S10 tests were authored for lifecycle, paused-time exclusion, recovery, different-task concurrency, completion recording/retention, cross-midnight date, ownership, invalid transitions/date, recovery failure preservation, priority/deadline preservation, and dashboard routes. These tests have not been run.
+- **Files changed for Step 5:** `PRD.md`; `plan.md`; `plan-history/README.md`; new `plan-history/plan-v12.md`; `study_management_scaffold/Data_Access/database.py`; `study_management_scaffold/Domain_Rules/__init__.py`; `study_management_scaffold/Task_Management/__init__.py`; `study_management_scaffold/app.py`; `study_management_scaffold/templates/base.html`; `study_management_scaffold/templates/dashboard.html`; new `study_management_scaffold/static/study_timer.js`; new `study_management_scaffold/tests/test_s10_timer.py`; and this workflow log.
+- **Verification status:** No tests or checks were run, as requested. Step 6 has not begun. No test is reported as passing.
+
+### Remaining limitations for Step 6 / human review
+
+- The approved policy covers completion while a timer is running. A paused timer whose task becomes Completed is left paused; whether it may later resume or should instead be recorded/stopped needs review before claiming that edge case is specified.
+- The PRD's same-task concurrent-timer behavior remains unspecified. S10's acceptance evidence is limited to simultaneous timers for different tasks.
+- The user-facing task import route is absent and manual task creation remains disabled. S10 can operate on existing user-owned Task Management tasks, but a full user walkthrough requires task data supplied through the approved import path.
+- Browser visual walkthrough and all tests/checks remain for later verification; no Step 6 activity occurred.

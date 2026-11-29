@@ -554,11 +554,11 @@ The following cases have been identified but do not yet have complete, agreed ha
 | EC-17 | Completed task has pending reminders | Pending academic-deadline reminders for the completed task are cancelled | Define handling of reminders for Scheduled Study Sessions associated with a completed task |
 | EC-18 | Reminder time has already passed when set or after rescheduling | Skip the reminder and notify Ms. Arooj | Define notification details and behavior when browser notifications are unavailable |
 | EC-19 | Reminder cannot be delivered | Record the delivery failure and attempt delivery again | Define retry limits, timing, and behavior after repeated failures |
-| EC-20 | Study Timer is interrupted (e.g., browser closed or connection lost) | Preserve timer state and recover elapsed time when Ms. Arooj returns | Define the technical recovery limits and behavior if recovery data is unavailable |
+| EC-20 | Study Timer is interrupted (e.g., browser closed or connection lost) | Persist active timer state through Task Management using Data Access; reconstruct elapsed time when Ms. Arooj returns. If recovery data is unavailable, report the failure without silently resetting the timer. (S10 decision approved 2026-11-29; see S10 Workflow Evidence Log.) | Recovery depends on the availability of persisted timer data. |
 | EC-21 | Multiple Study Timers are started | Multiple timers may run simultaneously for different academic tasks | Define behavior if multiple timers are started for the same task, if applicable |
-| EC-22 | Task is Completed while its timer is running | Task deletion is not supported; timer behavior when its task becomes Completed remains unresolved | Define whether the timer may continue, must stop, or requires another handling rule |
+| EC-22 | Task is Completed while its timer is running | Stop the running timer and save its unpaused duration as a Recorded Study Session; retain previously recorded sessions. (S10 decision approved 2026-11-29; see S10 Workflow Evidence Log.) | Behavior when a task is completed while its timer is paused remains unspecified. |
 | EC-23 | Task has Recorded Study Sessions | Task deletion is not supported under the current product scope | No task-deletion behavior is required; Recorded Study Session editing/deletion remains unresolved under OQ-46 |
-| EC-24 | Study session spans midnight | The session's date is saved | Define which date is recorded |
+| EC-24 | Study session spans midnight | Record the timer's start date in the user's local calendar as the Recorded Study Session date. (S10 decision approved 2026-11-29; see S10 Workflow Evidence Log.) | None for the approved start-date rule. |
 
 ---
 
@@ -635,11 +635,11 @@ This section tracks open questions and their resolution status. Items marked Res
 ### 10.8 Study Timer
 
 - **OQ-44 (Resolved):** More than one Study Timer may run simultaneously for different academic tasks.
-- **OQ-45 (Resolved):** Preserve the timer state and recover elapsed time when Ms. Arooj returns after browser closure or connection loss. Technical recovery limits remain to be defined.
+- **OQ-45 (Resolved):** Persist active timer state through Task Management using Data Access and reconstruct elapsed time when Ms. Arooj returns after browser closure or connection loss. If recovery data is unavailable, report the failure instead of silently resetting the timer (S10 decision approved 2026-11-29; see S10 Workflow Evidence Log).
 - **OQ-46 (Unresolved):** May Ms. Arooj correct, delete, or manually add Recorded Study Sessions? No capability is assumed until the group decides.
-- **OQ-47:** What should happen to a running timer or Recorded Study Sessions when the task is completed? Task deletion is not supported under the current product scope.
+- **OQ-47 (Partially resolved):** When a task is completed while a timer is running, stop the timer and save its unpaused duration; retain previously recorded sessions (S10 decision approved 2026-11-29; see S10 Workflow Evidence Log). Behavior when the timer is paused at task completion remains unspecified. Task deletion is not supported under the current product scope.
 - **OQ-48:** Does a Recorded Study Session count toward a Scheduled Study Session, and does it affect the handling of missed sessions (EC-09, OQ-23)?
-- **OQ-49:** Which date is recorded for a session that spans midnight?
+- **OQ-49 (Resolved):** For a session spanning midnight, record the timer's start date in the user's local calendar (S10 decision approved 2026-11-29; see S10 Workflow Evidence Log).
 - **OQ-50:** Are completion status, reminders, recorded study time, and user availability within backup and recovery scope?
 - **OQ-51:** What format, granularity, and recurrence options should be supported for user availability information?
 - **OQ-52:** What should happen to existing Scheduled Study Sessions when an associated task is marked Completed?

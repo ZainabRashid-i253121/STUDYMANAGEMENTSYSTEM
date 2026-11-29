@@ -4,9 +4,10 @@
 
 **Stage:** 4 — Slice-by-slice implementation
 
-**Plan version:** v0.11 — S08 final acceptance and local integration from v0.10
+**Plan version:** v0.12 — S10 approved timer policies and Step 5 implementation from v0.11
 
 **Status:** S07 and S08 are accepted and present on local `main`. S08's final Step 7 decision was ACCEPT and Step 8 integration completed through merge commit `6aa31c3`. The integration has not been pushed to `origin/main`.
+**S10 status:** Steps 1–5 are in progress; AFK implementation is recorded in the S10 Workflow Evidence Log. Step 6 verification and human review are pending.
 **Planning basis:** `final-prd.md` (PRD v1.2), `architecture.md`, `AGENTS.md`, and ADR-001 to ADR-006.
 
 > This plan groups the original 27 proposed slices into 12 broader vertical slices. It does not approve unresolved requirements or proposed ADR decisions. Testing and final verification are a separate Stage 5 activity, not an implementation slice.
@@ -59,9 +60,9 @@ The following matters must be resolved by the group before implementing the affe
 | G-05 | Approve exact prioritization rules, including equal deadlines, missing deadlines, and unclear outcomes. | S03, S04, S05, S06, S07 |
 | G-06 | Define valid deadline changes, conflict conditions, disputed values, review timing, and conflict effects on priority/scheduling. | S04, S05, S06, S08 |
 | G-07 | S07 creation rules are recorded in the S07 section. S08 adjustment policies for user confirmation, preserved session details, missed sessions, saved availability, and existing overlaps were approved on 2026-11-28. FR-07/FR-09 remain separately traced without changing the PRD. | S08 |
-| G-08 | Decide completion-list defaults, completion effects on priority/scheduling, completion-date behavior on reversion, and existing scheduled sessions when a task is completed. | S03, S05, S07, S09, S10 |
+| G-08 | Decide completion-list defaults, completion effects on priority/scheduling, completion-date behavior on reversion, and existing scheduled sessions when a task is completed. S10's running-timer behavior on task completion and retention of prior Recorded Study Sessions were approved on 2026-11-29; other listed completion decisions remain open. | S03, S05, S07, S09, S10 |
 | G-09 | Decide reminder-time choices, multiple reminders, passed reminder times, completed-task reminders, delivery-failure handling, and deployment background-processing capability. | S09 |
-| G-10 | Decide concurrent timer behavior, interrupted timer recovery, timer behavior for completed/deleted tasks, sessions spanning midnight, and whether Recorded Study Sessions can be corrected/deleted/manually created. | S10, S11 |
+| G-10 | Different-task concurrent timers, interrupted timer recovery, running-timer behavior on task completion, and the start-date rule for sessions spanning midnight were approved for S10 on 2026-11-29. Same-task concurrency, paused-timer completion behavior, and correction/deletion/manual creation of Recorded Study Sessions remain unspecified. | S10, S11 |
 | G-11 | Decide what happens to Recorded Study Sessions when their associated task is deleted. | S11 |
 | G-12 | Decide backup frequency/retention, recovery scenarios, recovery verification, event retry interval, and maximum attempts. | S01, S12 |
 | G-13 | Define measurable usability, browser compatibility, security, performance, and availability targets and verification procedures. | Stage 5 validation; UI work as applicable |
@@ -76,7 +77,7 @@ The following matters must be resolved by the group before implementing the affe
 - **OI-04 — Task deletion effects:** Decide effects on Priority data, Scheduled Study Sessions linked to the task, and imported staging records.
 - **OI-05 — Scheduled-session deletion:** Decide whether deleting a Scheduled Study Session triggers schedule adjustment.
 - **OI-06 — Availability ownership:** Architecture/ADR-006 assigns availability to Schedule Management, while `AGENTS.md` says not to assign ownership until the architecture is updated. Resolve through G-14.
-- **OI-07 — Timer state location:** Decide where running/paused timer state is stored and how it is recovered.
+- **OI-07 (Resolved for S10) — Timer state location:** Persist active timer state through Task Management using Data Access; reconstruct elapsed time after browser closure or connection loss. If recovery data is unavailable, report failure without silently resetting the timer. Approved 2026-11-29; see the S10 Workflow Evidence Log.
 - **OI-08 — Failed-event log access:** Define the authorized operator or maintenance process for investigating persistent event failures without introducing an unapproved Administrator role.
 - **OI-09 — Schedule interaction direction:** Confirm the documented Schedule Management → Task Management service-call direction where the architecture diagram is ambiguous.
 - **OI-10 — Approval status:** PRD approval remains pending, ADRs remain Proposed, and FR-13/FR-15 retain their validation status.
@@ -344,11 +345,12 @@ The following matters must be resolved by the group before implementing the affe
 - Start, pause, resume, and stop a Study Timer for a selected task.
 - Save each completed timed session with duration and date.
 - Display total Recorded Study Time per task.
-- Support multiple concurrent timers only if confirmed by the approved PRD decision.
+- Support concurrent timers for different academic tasks (FR-15.7 / resolved OQ-44).
 - Recover timer state and elapsed time after browser closure or connection loss according to the approved decision.
 - Ensure timer activity does not change Task Priority or task deadlines.
+- Use only existing user-owned Task Management tasks; do not enable manual task creation or add a task-import route in S10.
 
-**Requirements / sources:** FR-15 and AC-FR-15.1–15.6; BR-07; ADR-006; EC-20–EC-24.
+**Requirements / sources:** FR-15 and AC-FR-15.1–15.8; BR-07; ADR-006; EC-20–EC-24.
 
 **Acceptance criteria:**
 - The user can start, pause, resume, and stop a timer for a selected task.
@@ -358,8 +360,11 @@ The following matters must be resolved by the group before implementing the affe
 - Timer state recovery follows the approved interruption behavior.
 - Timer operations and recorded time do not automatically modify Task Priority or deadlines.
 - Recorded Study Sessions remain distinct from Scheduled Study Sessions.
+- Persist active timer state through Data Access; report a recovery failure without silently resetting when required state cannot be recovered.
+- On task completion, stop running timers and record their unpaused duration while retaining earlier Recorded Study Sessions.
+- Use the timer's start date in the user's local calendar for the Recorded Study Session date, including sessions spanning midnight.
 
-**Dependencies / gates:** S01, S02, S03; G-08, G-10, G-14, OI-07. The slice must not assume unresolved timer behavior.
+**Dependencies / gates:** S01, S02, S03; G-08, G-10, G-14, OI-01. S10's approved running-timer completion, recovery, and cross-midnight date behavior are recorded above. Same-task concurrency and completion while paused remain unspecified and must not gain extra behavior. The existing user-facing task-source limitation remains; S10 uses existing Task Management records only.
 
 ### S11 — Explicit deletion of tasks and Scheduled Study Sessions
 
