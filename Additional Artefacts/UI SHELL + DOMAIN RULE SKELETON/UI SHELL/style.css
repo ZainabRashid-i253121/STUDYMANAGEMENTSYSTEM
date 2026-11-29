@@ -1,0 +1,17 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: system-ui, sans-serif; background: #f4f7f6; color: #333; }
+main { padding: 20px; max-width: 1200px; margin: 0 auto; }
+
+nav { background: #2c3e50; color: white; display: flex; justify-content: space-between; padding: 15px 20px; align-items: center; }
+.nav-links { list-style: none; display: flex; gap: 15px; }
+.nav-links a { color: white; text-decoration: none; }
+.btn-login { background: #3498db; padding: 5px 10px; border-radius: 4px; }
+
+.content-slot { background: white; padding: 20px; border-radius: 8px; margin-top: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+.login-box { max-width: 300px; margin: 100px auto; background: white; padding: 30px; border-radius: 8px; text-align: center; }
+.login-box input, .login-box button { width: 100%; padding: 10px; margin: 10px 0; }
+
+@media (max-width: 768px) {
+    nav { flex-direction: column; }
+    .nav-links { flex-wrap: wrap; margin-top: 10px; }
+}
