@@ -30,6 +30,39 @@ During the initial validation before slice implementation, the group members rev
 | Mehreen Zakauallah | 25i-3043 | S11 | Explicit Deletion of Tasks and Scheduled Study Sessions |
 | Mehreen Zakauallah | 25i-3043 | S12 | Backup, Restoration and Operational Recovery |
 
+### Ayesha Naveed — Stage 4 evidence map
+
+The slice logs are the detailed evidence records. This section links the assigned work to its AI-assisted workflow, implementation, testing, review decisions, and integration evidence without repeating the full test records.
+
+| Slice / work | AI interaction and implementation evidence | Testing, review, and correction evidence | Acceptance and integration evidence |
+|---|---|---|---|
+| Initial validation — Architecture and ADR review | Existing contribution attribution in §1 above. Ayesha reviewed `architecture.md` and the ADRs with AI, identified gaps, and updated the documentation. | The updated architecture and ADR documents provide the record of the refinements made during initial validation. | The revised architecture and ADRs are maintained in the project repository. |
+| S01 — Application Foundation, Persistence, Domain Rules and Module Communication | The S01 workflow log records the implementation scope, agreed requirements, AI-assisted development process, and implementation decisions. | Testing and corrections are documented in the S01 workflow log, including the verification of the application foundation, persistence, domain rules, and module communication. | The final review and integration status are recorded in the S01 workflow log and relevant project history. |
+| S02 — Registration, Authentication, and Authorization | The S02 workflow log records the agreed requirements, implementation process, and authentication and authorization functionality. | The log documents the testing and review of registration, login, authentication, authorization, and related access-control behaviour. | The final review decision and integration history are recorded in the S02 workflow log and relevant project history. |
+| S03 — Task Dashboard and Task Completion Tracking | The S03 workflow log records the slice scope, implementation decisions, AI-assisted development, and dashboard functionality. | The log documents testing and corrections related to task display, dashboard behaviour, and task completion tracking. | The final review decision and integration history are recorded in the S03 workflow log and relevant project history. |
+
+### Zainab Rashid — Stage 4 evidence map
+
+The slice logs are the detailed evidence records. This section links the assigned work to its AI-assisted workflow, implementation, testing, review decisions, and integration status without repeating the full test records.
+
+| Slice / work | AI interaction and implementation evidence | Testing, review, and correction evidence | Acceptance and integration evidence |
+|---|---|---|---|
+| Initial validation — AGENTS.md and PRD review | Existing contribution attribution in §1 above. Zainab reviewed `AGENTS.md` and `PRD.md` with AI, identified gaps, and updated the documents. | The revised project requirements and development instructions provide evidence of the initial validation work. | The updated documents are maintained in the project repository. |
+| S04 — Deadline Management and Conflict Identification | The S04 workflow log records the implementation scope, architectural conflict review, AI-assisted development, and the decision to follow ADR-006 for Domain Rules ownership of conflict identification. | The log records 11 passing S04-specific tests and 133 passing project tests. It also documents the review of deadline updates, UTC normalization, conflict identification, dashboard display, and legacy date-only deadlines. | Final human decision: ACCEPT. The log records the review observations and confirms that integration was pending at the time of acceptance. |
+| S05 — Task Priority Calculation and Display | The S05 workflow log records the approved priority rules, acceptance criteria, implementation decisions, and AI-assisted development. | The log records 8 passing S05-specific tests and 141 passing project tests. It also documents the priority calculation and display checks, with AC-07 deferred to the Schedule slice because study-duration information was unavailable. | Final human decision: ACCEPT. The acceptance record confirms that the agreed core functionality was met and integration was pending. |
+| S09 — Reminder Preferences, Delivery and Updates | The S09 workflow log records the approved reminder policies, acceptance criteria, browser notification design, implementation, and review process. | The log records 18 passing S09-specific tests and 165 passing project tests. It also documents reminder preferences, notification delivery, polling, failure handling, and the deferred cases. | Final human decision: ACCEPT. The implementation log was updated after acceptance. Integration remained pending, and the documented deferred items were retained. |
+
+### Mehreen Zakauallah — Stage 4 evidence map
+
+The slice logs are the detailed evidence records. This section links the assigned work to its AI-assisted workflow, implementation, testing, review decisions, and integration evidence without repeating the full test records.
+
+| Slice / work | AI interaction and implementation evidence | Testing, review, and correction evidence | Acceptance and integration evidence |
+|---|---|---|---|
+| Initial validation — Project plan refinement | Existing contribution attribution in §1 above. Mehreen refined the project `plan.md` as part of the initial documentation validation. | The revised plan provides evidence of the planning and refinement work. | The updated plan is maintained in the project repository and its history. |
+| S06 — External Academic Task Import and Synchronization | The S06 workflow log records the slice requirements, AI-assisted implementation process, and decisions relating to external academic task import and synchronization. | Testing, corrections, and verification of the import and synchronization functionality are documented in the S06 workflow log. | The final review decision and integration history are recorded in the S06 workflow log and relevant project history. |
+| S11 — Explicit Deletion of Tasks and Scheduled Study Sessions | The S11 workflow log records the approved scope, implementation decisions, and AI-assisted development of explicit deletion functionality. | The log documents testing and corrections for task deletion, scheduled study-session deletion, and related data-handling behaviour. | The final review decision and integration history are recorded in the S11 workflow log and relevant project history. |
+| S12 — Backup, Restoration and Operational Recovery | The S12 workflow log records the slice requirements, implementation approach, and AI-assisted development of backup and recovery functionality. | Testing and verification of backup creation, restoration, and operational recovery are documented in the S12 workflow log. | The final review decision and integration history are recorded in the S12 workflow log and relevant project history. |
+
 ### Maheen Zahra — Stage 4 evidence map
 
 The slice logs are the detailed evidence records. The table below links the assigned work to its AI-assisted workflow references, corrections, verification, review decisions, and integration history without copying the full test records here. AI interaction references identify the project-conversation workstream and matching log sections; the repository contains no stable AI task IDs or exported chat transcripts.
@@ -43,7 +76,8 @@ The slice logs are the detailed evidence records. The table below links the assi
 
 **Current Git-state evidence:** At the time of this contribution-log update, local `main` and `origin/main` are both at `f1fa9a6`; the S07/S08/S10 acceptance and integration evidence remains reachable in their histories. This is current repository state, separate from older point-in-time statuses retained in the slice logs.
 
-## 3. Final Validation
+## 3. Final Integration and Validation
+
 
 ## 4. Complex Computing Problem (CCP) Report Contributions
 
