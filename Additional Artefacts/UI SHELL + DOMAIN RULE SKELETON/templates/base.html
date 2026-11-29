@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SMS - {{ page_title }}</title>
+    <!-- Points to UI/static/css/style.css -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <nav>
+        <div class="logo">SMS</div>
+        <ul class="nav-links">
+            <li><a href="/dashboard">Dashboard</a></li>
+            <li><a href="/tasks">Tasks</a></li>
+            <li><a href="/schedule">Schedule</a></li>
+            <li><a href="/availability">Availability</a></li>
+            <li><a href="/reminders">Reminders</a></li>
+            <li><a href="/timer">Timer</a></li>
+            <li><a href="/login" class="btn-login">Login</a></li>
+        </ul>
+    </nav>
+
+    <div id="notif-banner" style="display:none; background:#ffeeba; padding:10px; text-align:center;">
+        <p>Enable browser notifications to receive reminders! <button onclick="requestNotificationPermission()">Enable</button></p>
+    </div>
+
+    <main>
+        <h1>{{ page_title }}</h1>
+        <div class="content-slot">
+            <p><em>(Placeholder: Other slices will inject their UI here.)</em></p>
+        </div>
+    </main>
+
+    <!-- Points to UI/static/js/notifications.js -->
+    <script src="{{ url_for('static', filename='js/notifications.js') }}"></script>
+</body>
+</html>
