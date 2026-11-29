@@ -13,8 +13,6 @@ During the initial validation before slice implementation, the group members rev
 
 ## 2. Slice Development Contributions
 
-Each group member was responsible for implementing and validating their assigned slices.
-
 | Group Member | Student ID | Slice ID | Slice Name |
 |---|---|---|---|
 | Ayesha Naveed | 25i-3001 | S01 | Application Foundation, Persistence, Domain Rules and Module Communication |
@@ -32,4 +30,11 @@ Each group member was responsible for implementing and validating their assigned
 
 ## 3. Final Validation
 
-## 4. CCP Report
+## 4. Complex Computing Problem (CCP) Report Contributions
+
+| Group Member | Student ID | Contribution |
+|---|---|---|
+| Zainab Rashid | 25i-3121 | Prepared the Problem Statement and Complexity Drivers sections. |
+| Maheen Zahra | 25i-3148 | Prepared the Trade-off and Alternative Approaches sections. |
+| Ayesha Naveed | 25i-3001 | Prepared the System Integration and Solution Evaluation headings. |
+| Mehreen Zakauallah | 25i-3043 | Prepared the Scalability and Feasibility, and Ethical/Societal Impact headings. |
